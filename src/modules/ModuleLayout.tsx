@@ -27,6 +27,8 @@ type ModuleLayoutProps = {
   symbols: SymbolEntry[]
   /** Anything extra that belongs under the results, e.g. the pin list. */
   extras?: ReactNode
+  /** Small control in the title row, e.g. the "Copy link" button. */
+  action?: ReactNode
   /** One mono line under the canvas, e.g. a reading hint. */
   note?: string
   onTogglePlay: () => void
@@ -48,6 +50,7 @@ export function ModuleLayout({
   solution,
   symbols,
   extras,
+  action,
   note,
   onTogglePlay,
   onReset,
@@ -61,6 +64,7 @@ export function ModuleLayout({
           <div className={styles.meta}>
             <span className={styles.kicker}>{en.frame.kicker(spec.number)}</span>
             <Tag>{spec.navLabel}</Tag>
+            {action ? <div className={styles.action}>{action}</div> : null}
           </div>
           <h1 id={`${spec.id}-title`} className={styles.title}>
             {spec.title}

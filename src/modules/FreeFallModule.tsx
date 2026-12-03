@@ -5,10 +5,13 @@ import type { DrawFn } from '../canvas/types'
 import { Playback } from '../components/ui/Playback'
 import { ResultsList } from '../components/ui/ResultsList'
 import { SegmentedControl, type SegmentOption } from '../components/ui/SegmentedControl'
+import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
 import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
+import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
+import { useLinkSync } from '../lib/useLinkSync'
 import {
   DEFAULT_GRAVITY,
   FREE_FALL_RANGES,
@@ -16,7 +19,13 @@ import {
   GRAVITY_RANGE,
   GRAVITY_STEP,
 } from '../physics/constants'
-import { heightAt, solveFreeFall, speedAt, type FreeFallInputs } from '../physics/freefall'
+import {
+  clampFreeFallInputs,
+  heightAt,
+  solveFreeFall,
+  speedAt,
+  type FreeFallInputs,
+} from '../physics/freefall'
 import { ModuleLayout } from './ModuleLayout'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
@@ -37,14 +46,33 @@ const INITIAL_INPUTS: FreeFallInputs = {
   gravity: DEFAULT_GRAVITY,
 }
 
+/** Which preset a gravity value belongs to, so a shared link lights the right chip. */
+function presetFor(gravity: number): PresetId {
+  const match = GRAVITY_PRESETS.find((option) => Math.abs(option.g - gravity) < 0.05)
+  return match ? match.id : 'custom'
+}
+
+/** A shared link restores the sliders; junk falls back to the defaults (PRD 6). */
+function inputsFromHash(): FreeFallInputs {
+  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  return clampFreeFallInputs({
+    height: numberFrom(values, 'height', INITIAL_INPUTS.height),
+    initialSpeed: numberFrom(values, 'v0', INITIAL_INPUTS.initialSpeed),
+    gravity: numberFrom(values, 'g', INITIAL_INPUTS.gravity),
+  })
+}
+
 /** Module 02 — a drop on a height scale, with height–time and speed–time graphs. */
 export function FreeFallModule() {
-  const [inputs, setInputs] = useState<FreeFallInputs>(INITIAL_INPUTS)
-  const [preset, setPreset] = useState<PresetId>('earth')
+  const [inputs, setInputs] = useState<FreeFallInputs>(inputsFromHash)
+  const [preset, setPreset] = useState<PresetId>(() => presetFor(inputs.gravity))
   const result = useMemo(() => solveFreeFall(inputs), [inputs])
   const [time, setTime] = useState(() => result.timeToGround)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
+
+  const linkValues = { height: inputs.height, v0: inputs.initialSpeed, g: inputs.gravity }
+  useLinkSync('free-fall', linkValues)
 
   const update = (patch: Partial<FreeFallInputs>) => {
     const next = { ...inputs, ...patch }
@@ -117,6 +145,7 @@ export function FreeFallModule() {
   return (
     <ModuleLayout
       spec={spec}
+      action={<ShareLink href={linkFor('free-fall', linkValues)} />}
       canvasLabel={copy.canvasLabel(
         `Dropped from ${formatNumber(inputs.height)} metres under gravity ${formatNumber(
           inputs.gravity,

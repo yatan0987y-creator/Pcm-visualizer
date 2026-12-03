@@ -33,6 +33,11 @@
   color: var(--muted);
 }
 
+/* Pinned to the far end of the kicker row, so the title block keeps its rhythm. */
+.action {
+  margin-left: auto;
+}
+
 .title {
   font-family: var(--font-display);
   font-weight: 600;

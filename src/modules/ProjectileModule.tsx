@@ -2,19 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { drawProjectileScene, type PinnedRun } from '../canvas/projectileScene'
 import { useAnimationLoop } from '../canvas/useAnimationLoop'
 import type { DrawFn } from '../canvas/types'
-import { Panel } from '../components/ui/Panel'
 import { Playback } from '../components/ui/Playback'
 import { ResultsList } from '../components/ui/ResultsList'
+import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
 import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
 import { Toggle } from '../components/ui/Toggle'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
+import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
+import { useLinkSync } from '../lib/useLinkSync'
 import { DEFAULT_GRAVITY, GRAVITY_RANGE, GRAVITY_STEP, PROJECTILE_RANGES } from '../physics/constants'
-import { solveProjectile, type ProjectileInputs } from '../physics/projectile'
+import { clampProjectileInputs, solveProjectile, type ProjectileInputs } from '../physics/projectile'
 import { ModuleLayout } from './ModuleLayout'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
+import { MAX_PINS, PinPanel } from './projectile/PinPanel'
 
 const copy = en.modules.projectile
 const spec = findSpec('projectile')
@@ -26,18 +29,39 @@ const INITIAL_INPUTS: ProjectileInputs = {
   gravity: DEFAULT_GRAVITY,
 }
 
-/** The PRD allows three pinned runs so the canvas never turns into spaghetti. */
-const MAX_PINS = 3
+/**
+ * A shared link restores the sliders; anything missing or out of range falls
+ * back to the defaults and is clamped, so a hand-edited hash cannot break the
+ * module (PRD 6).
+ */
+function inputsFromHash(): ProjectileInputs {
+  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  return clampProjectileInputs({
+    speed: numberFrom(values, 'speed', INITIAL_INPUTS.speed),
+    angleDeg: numberFrom(values, 'angle', INITIAL_INPUTS.angleDeg),
+    height: numberFrom(values, 'height', INITIAL_INPUTS.height),
+    gravity: numberFrom(values, 'g', INITIAL_INPUTS.gravity),
+  })
+}
 
 /** Module 01 — projectile flight with velocity vectors and pinned comparisons. */
 export function ProjectileModule() {
-  const [inputs, setInputs] = useState<ProjectileInputs>(INITIAL_INPUTS)
+  const [inputs, setInputs] = useState<ProjectileInputs>(inputsFromHash)
   const result = useMemo(() => solveProjectile(inputs), [inputs])
   const [time, setTime] = useState(() => result.timeOfFlight)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [showVectors, setShowVectors] = useState(true)
   const [pins, setPins] = useState<PinnedRun[]>([])
+
+  // The address bar always carries this exact setup, so "Copy link" needs no work.
+  const linkValues = {
+    speed: inputs.speed,
+    angle: inputs.angleDeg,
+    height: inputs.height,
+    g: inputs.gravity,
+  }
+  useLinkSync('projectile', linkValues)
 
   /** Any input change rewinds to the complete arc so the new flight reads at once. */
   const update = (patch: Partial<ProjectileInputs>) => {
@@ -136,6 +160,7 @@ export function ProjectileModule() {
   return (
     <ModuleLayout
       spec={spec}
+      action={<ShareLink href={linkFor('projectile', linkValues)} />}
       canvasLabel={copy.canvasLabel(
         `Launched at ${formatNumber(inputs.speed)} metres per second and ${formatNumber(
           inputs.angleDeg,
@@ -248,51 +273,12 @@ export function ProjectileModule() {
       solution={<SolutionSteps steps={solution} />}
       symbols={copy.symbols}
       extras={
-        <Panel label={copy.pins.title}>
-          <div className={styles.pinActions}>
-            <button
-              type="button"
-              className={styles.pinButton}
-              onClick={addPin}
-              disabled={pins.length >= MAX_PINS}
-            >
-              {copy.pins.pin}
-            </button>
-            {pins.length > 0 ? (
-              <button type="button" className={styles.clearButton} onClick={() => setPins([])}>
-                {copy.pins.clear}
-              </button>
-            ) : null}
-          </div>
-          {pins.length === 0 ? (
-            <p className={styles.pinEmpty}>{copy.pins.empty}</p>
-          ) : (
-            <ul className={styles.pinList}>
-              {pins.map((pin) => (
-                <li key={pin.id} className={styles.pinRow}>
-                  <span className={styles.pinLabel}>{pin.label}</span>
-                  <span className={styles.pinValue}>
-                    {formatNumber(pin.result.range)} {en.units.metre} ·{' '}
-                    {formatNumber(pin.result.timeOfFlight)} {en.units.second}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.pinRemove}
-                    aria-label={`Remove pinned run ${pin.label}`}
-                    onClick={() =>
-                      setPins((previous) => previous.filter((item) => item.id !== pin.id))
-                    }
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {pins.length >= MAX_PINS ? (
-            <p className={styles.pinEmpty}>{copy.pins.full}</p>
-          ) : null}
-        </Panel>
+        <PinPanel
+          pins={pins}
+          onPin={addPin}
+          onClear={() => setPins([])}
+          onRemove={(id) => setPins((previous) => previous.filter((item) => item.id !== id))}
+        />
       }
     />
   )

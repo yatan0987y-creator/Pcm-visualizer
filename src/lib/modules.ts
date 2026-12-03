@@ -15,10 +15,11 @@ export function isModuleId(value: string): value is ModuleId {
 
 /**
  * Turn a location hash into a module id, or null when it points nowhere.
- * Accepts "#projectile", "#/projectile" and mixed case.
+ * Accepts "#projectile", "#/projectile", "#/projectile?speed=20" and mixed case.
+ * Anything after the "?" is the module's own state, not part of the id.
  */
 export function moduleFromHash(hash: string): ModuleId | null {
-  const slug = hash.trim().replace(/^#\/?/, '').trim().toLowerCase()
+  const slug = hash.trim().replace(/^#\/?/, '').split('?')[0].trim().toLowerCase()
   return isModuleId(slug) ? slug : null
 }
 

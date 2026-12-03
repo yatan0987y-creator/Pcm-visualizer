@@ -36,6 +36,10 @@ export const en = {
     formula: 'Formula',
     substitution: 'Substitution',
   },
+  share: {
+    copy: 'Copy link',
+    copied: 'Copied',
+  },
   units: {
     second: 's',
     metre: 'm',
@@ -109,6 +113,7 @@ export const en = {
         empty: 'Pin a run to keep its arc on the canvas while you change the inputs.',
         full: 'Three runs pinned — clear one to keep another.',
         label: (angle: string, speed: string) => `${angle}° · ${speed} m/s`,
+        remove: (label: string) => `Remove pinned run ${label}`,
       },
       vectors: 'Velocity vectors',
       note: 'Dotted curve: aimed path · solid curve: distance already flown · dashed curves: pinned runs.',

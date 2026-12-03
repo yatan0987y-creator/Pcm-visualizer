@@ -2,16 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { drawPendulumScene } from '../canvas/pendulumScene'
 import { useAnimationLoop } from '../canvas/useAnimationLoop'
 import type { DrawFn } from '../canvas/types'
-import { Panel } from '../components/ui/Panel'
 import { Playback } from '../components/ui/Playback'
 import { ResultsList } from '../components/ui/ResultsList'
+import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
 import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
+import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
+import { useLinkSync } from '../lib/useLinkSync'
 import { DEFAULT_GRAVITY, GRAVITY_RANGE, GRAVITY_STEP, PENDULUM_RANGES } from '../physics/constants'
 import {
   advancePendulumMotion,
+  clampPendulumInputs,
   correctedPeriod,
   createPendulumMotion,
   DEG,
@@ -25,6 +28,7 @@ import {
 import { ModuleLayout } from './ModuleLayout'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
+import { EnergyPanel } from './pendulum/EnergyPanel'
 
 const copy = en.modules.pendulum
 const spec = findSpec('pendulum')
@@ -41,27 +45,29 @@ const INITIAL_INPUTS: PendulumInputs = {
   gravity: DEFAULT_GRAVITY,
 }
 
-type PendulumEnergyProps = { label: string; percent: number; value: number; tone: string }
-
-/** One energy bar: the label, its share of the total, and the value in joules. */
-function PendulumEnergy({ label, percent, value, tone }: PendulumEnergyProps) {
-  return (
-    <div className={styles.energyRow}>
-      <span className={styles.energyLabel}>{label}</span>
-      <span className={styles.energyTrack}>
-        <span className={`${styles.energyFill} ${tone}`} style={{ width: `${percent}%` }} />
-      </span>
-      <span className={styles.energyValue}>
-        {formatNumber(value)} {en.units.joule}
-      </span>
-    </div>
-  )
+/** A shared link restores the sliders; junk falls back to the defaults (PRD 6). */
+function inputsFromHash(): PendulumInputs {
+  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  return clampPendulumInputs({
+    length: numberFrom(values, 'length', INITIAL_INPUTS.length),
+    angleDeg: numberFrom(values, 'angle', INITIAL_INPUTS.angleDeg),
+    mass: numberFrom(values, 'mass', INITIAL_INPUTS.mass),
+    gravity: numberFrom(values, 'g', INITIAL_INPUTS.gravity),
+  })
 }
 
 /** Module 03 — RK4 swing with energy exchange and the two period estimates. */
 export function PendulumModule() {
-  const [inputs, setInputs] = useState<PendulumInputs>(INITIAL_INPUTS)
+  const [inputs, setInputs] = useState<PendulumInputs>(inputsFromHash)
   const releaseAngle = inputs.angleDeg * DEG
+
+  const linkValues = {
+    length: inputs.length,
+    angle: inputs.angleDeg,
+    mass: inputs.mass,
+    g: inputs.gravity,
+  }
+  useLinkSync('pendulum', linkValues)
 
   // The integrator state lives in a ref so the rAF loop never depends on a
   // stale closure, while React still re-renders from the mirrored state.
@@ -131,12 +137,6 @@ export function PendulumModule() {
     [releaseAngle, inputs.length, inputs.mass, inputs.gravity],
   )
   const angleNow = motion.theta / DEG
-  const share = (value: number) => (totalEnergy > 0 ? (value / totalEnergy) * 100 : 0)
-  const rows = [
-    { label: copy.energy.kinetic, percent: share(energy.kinetic), value: energy.kinetic, tone: styles.kinetic },
-    { label: copy.energy.potential, percent: share(energy.potential), value: energy.potential, tone: styles.potential },
-    { label: copy.energy.total, percent: 100, value: energy.total, tone: styles.total },
-  ]
 
   const t0 = smallAnglePeriod(inputs.length, inputs.gravity)
   const tCorrected = correctedPeriod(inputs.length, inputs.gravity, releaseAngle)
@@ -171,6 +171,7 @@ export function PendulumModule() {
   return (
     <ModuleLayout
       spec={spec}
+      action={<ShareLink href={linkFor('pendulum', linkValues)} />}
       canvasLabel={copy.canvasLabel(
         `A ${formatNumber(inputs.mass)} kilogram bob on a ${formatNumber(inputs.length)} metre rod ` +
           `released from ${formatNumber(inputs.angleDeg, 0)} degrees; currently at ` +
@@ -280,18 +281,7 @@ export function PendulumModule() {
       }
       solution={<SolutionSteps steps={solution} />}
       symbols={copy.symbols}
-      extras={
-        <Panel label={copy.energy.title}>
-          <div className={styles.energy}>
-            {rows.map((row) => (
-              <PendulumEnergy key={row.label} {...row} />
-            ))}
-            <p className={styles.energyFoot}>
-              {copy.angleReadout}: {formatNumber(angleNow, 1)} {en.units.degree}
-            </p>
-          </div>
-        </Panel>
-      }
+      extras={<EnergyPanel energy={energy} totalEnergy={totalEnergy} angleNow={angleNow} />}
     />
   )
 }

@@ -7,10 +7,19 @@ import { Panel } from '../components/ui/Panel'
 import { Playback } from '../components/ui/Playback'
 import { ResultsList } from '../components/ui/ResultsList'
 import { SegmentedControl, type SegmentOption } from '../components/ui/SegmentedControl'
+import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
 import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
 import { en } from '../i18n/en'
-import { formatNumber } from '../lib/number'
+import { clamp, formatNumber } from '../lib/number'
+import {
+  choiceFrom,
+  linkFor,
+  numberFrom,
+  valuesFromHash,
+  type LinkValues,
+} from '../lib/moduleLink'
+import { useLinkSync } from '../lib/useLinkSync'
 import { CIRCUIT_RANGES, DEFAULT_RESISTANCES, RESISTOR_COUNT } from '../physics/constants'
 import { solveCircuit, type CircuitMode } from '../physics/circuits'
 import { ModuleLayout } from './ModuleLayout'
@@ -25,6 +34,8 @@ const MODE_OPTIONS: SegmentOption<CircuitMode>[] = [
   { value: 'parallel', label: copy.modes.parallel },
 ]
 
+const MODES: CircuitMode[] = ['series', 'parallel']
+
 const COUNT_OPTIONS: SegmentOption<string>[] = Array.from(
   { length: RESISTOR_COUNT.max - RESISTOR_COUNT.min + 1 },
   (_, index) => String(RESISTOR_COUNT.min + index),
@@ -33,17 +44,53 @@ const COUNT_OPTIONS: SegmentOption<string>[] = Array.from(
 /** Values a newly added resistor starts from, so a 4 Ω pair grows predictably. */
 const SPARE_RESISTANCES = [4, 6, 8, 10]
 
+/** A shared link restores the whole circuit; junk falls back to the defaults. */
+function circuitFromHash(): { mode: CircuitMode; voltage: number; resistances: number[] } {
+  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  const count = clamp(
+    Math.round(numberFrom(values, 'count', DEFAULT_RESISTANCES.length)),
+    RESISTOR_COUNT.min,
+    RESISTOR_COUNT.max,
+  )
+  return {
+    mode: choiceFrom(values, 'mode', MODES, 'series'),
+    voltage: clamp(
+      numberFrom(values, 'voltage', CIRCUIT_RANGES.voltage.initial),
+      CIRCUIT_RANGES.voltage.min,
+      CIRCUIT_RANGES.voltage.max,
+    ),
+    // Every resistor is clamped to the 1–100 Ω guard, so no link can short us out.
+    resistances: Array.from({ length: count }, (_, index) =>
+      clamp(
+        numberFrom(values, `r${index + 1}`, SPARE_RESISTANCES[index]),
+        CIRCUIT_RANGES.resistance.min,
+        CIRCUIT_RANGES.resistance.max,
+      ),
+    ),
+  }
+}
+
 /** Module 04 — series / parallel solver with a schematic that shows current. */
 export function CircuitsModule() {
   const reducedMotion = useReducedMotion()
-  const [mode, setMode] = useState<CircuitMode>('series')
-  const [voltage, setVoltage] = useState(CIRCUIT_RANGES.voltage.initial)
-  const [resistances, setResistances] = useState<number[]>([...DEFAULT_RESISTANCES])
+  const [initial] = useState(circuitFromHash)
+  const [mode, setMode] = useState<CircuitMode>(initial.mode)
+  const [voltage, setVoltage] = useState(initial.voltage)
+  const [resistances, setResistances] = useState<number[]>(initial.resistances)
   const [elapsed, setElapsed] = useState(0)
   // Reduced motion means the current must not start flowing on its own; the
   // Play button starts it (PRD 6, "States").
   const [flowing, setFlowing] = useState(() => !reducedMotion)
   const [speed, setSpeed] = useState(1)
+
+  // Every slider in the circuit board is mirrored into the address bar.
+  const linkValues: LinkValues = {
+    mode,
+    voltage,
+    count: resistances.length,
+    ...Object.fromEntries(resistances.map((value, index) => [`r${index + 1}`, value])),
+  }
+  useLinkSync('circuits', linkValues)
 
   const result = useMemo(() => solveCircuit(mode, voltage, resistances), [
     mode,
@@ -123,6 +170,7 @@ export function CircuitsModule() {
   return (
     <ModuleLayout
       spec={spec}
+      action={<ShareLink href={linkFor('circuits', linkValues)} />}
       canvasLabel={copy.canvasLabel(
         `${mode === 'series' ? 'Series' : 'Parallel'} circuit: a ${formatNumber(
           result.voltage,
