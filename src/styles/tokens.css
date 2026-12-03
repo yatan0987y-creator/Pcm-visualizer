@@ -1,0 +1,50 @@
+/*
+ * Design tokens for PCM Visualizer.
+ * A lab notebook crossed with an instrument panel: graphite surfaces,
+ * one warm signal colour (amber) for what matters, cool colours for data.
+ *
+ * This file is the single source of truth for colour. No colour literal may
+ * appear in any other stylesheet or component.
+ */
+:root {
+  --bg: #0e1210; /* app background, graphite with a slight green cast */
+  --panel: #151b18; /* cards and panels */
+  --raised: #1c2420; /* inputs, hover states */
+  --line: #26312b; /* borders, minor grid lines */
+  --line-strong: #34433b; /* major grid lines, active borders */
+  --text: #e9eeea;
+  --muted: #93a59b; /* secondary text, axis labels (7.3:1 on --bg) */
+  --amber: #ffb020; /* primary: trajectory, key results, CTAs, focus */
+  --amber-ink: #0e1210; /* text on amber buttons */
+  --teal: #38d0b9; /* secondary: horizontal velocity, pinned highlights */
+  --coral: #ff6a55; /* tertiary: vertical velocity, impact, warnings */
+  --radius: 8px;
+
+  /* Typography — installed locally via @fontsource, no external CDN. */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Type scale: 12 / 14 / 16 / 20 / 28 / 40 px (body text is 14-16px). */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 40px;
+
+  /* Spacing on a 4px base unit. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Layout rails. */
+  --rail-width: 200px;
+  --panel-width: 360px;
+  /* Header = 12px + 24px line box + 12px padding + 1px border. */
+  --header-height: 49px;
+}
