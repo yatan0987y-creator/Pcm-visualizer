@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+coverage
+.vite
+
+# Logs (dev.log, build logs, agent scratch files)
+*.log
+dev.log
+
+# Local env and editor junk
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+
