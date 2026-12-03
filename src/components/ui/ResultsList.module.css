@@ -1,0 +1,79 @@
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.row:first-child {
+  padding-top: 0;
+}
+
+.row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.term {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+/* The symbol comes from the module's legend, set in mono so it reads as a quantity. */
+.symbol {
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.number {
+  font-size: var(--text-md);
+  color: var(--text);
+}
+
+.emphasis .number {
+  color: var(--amber);
+  font-weight: 500;
+}
+
+.unit {
+  min-width: 3ch;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+@media (max-width: 699px) {
+  .row {
+    gap: var(--space-2);
+  }
+}
