@@ -155,6 +155,15 @@ export const en = {
         customGravity: 'Gravity',
       },
       custom: 'Custom',
+      compare: {
+        toggle: 'Compare mode',
+        toggleHint: 'Drop two objects at once under two different gravities.',
+        second: 'Second gravity',
+        title: 'Two drops',
+        caption: 'Both objects leave the drop point at the same instant.',
+        gravity: 'Gravity',
+        difference: 'Difference',
+      },
       results: {
         timeToGround: 'Time to ground',
         impactSpeed: 'Impact speed',

@@ -7,7 +7,8 @@ import { ResultsList } from '../components/ui/ResultsList'
 import { SegmentedControl, type SegmentOption } from '../components/ui/SegmentedControl'
 import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
-import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
+import { SolutionSteps } from '../components/ui/SolutionSteps'
+import { Toggle } from '../components/ui/Toggle'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
 import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
@@ -27,6 +28,8 @@ import {
   type FreeFallInputs,
 } from '../physics/freefall'
 import { ModuleLayout } from './ModuleLayout'
+import { ComparePanel } from './freefall/ComparePanel'
+import { freeFallSolution } from './freefall/solution'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
 
@@ -39,6 +42,8 @@ const PRESET_OPTIONS: SegmentOption<PresetId>[] = [
   ...GRAVITY_PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
   { value: 'custom', label: copy.custom },
 ]
+
+const SECOND_OPTIONS = PRESET_OPTIONS.filter((option) => option.value !== 'custom')
 
 const INITIAL_INPUTS: FreeFallInputs = {
   height: FREE_FALL_RANGES.height.initial,
@@ -71,13 +76,33 @@ export function FreeFallModule() {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
 
+  // Compare mode (PRD 5.2, P1): a second object under another gravity preset.
+  const [compare, setCompare] = useState(false)
+  // Default to the pair the PRD names: Earth on the sliders, Moon beside it.
+  const [comparePreset, setComparePreset] = useState<PresetId>(() =>
+    presetFor(inputs.gravity) === 'moon' ? 'earth' : 'moon',
+  )
+  const compareGravity = GRAVITY_PRESETS.find((item) => item.id === comparePreset)?.g ?? 1.62
+  const secondResult = useMemo(
+    () => solveFreeFall({ ...inputs, gravity: compareGravity }),
+    [inputs, compareGravity],
+  )
+  // Both objects fall at once, so the timeline has to outlast the slower drop.
+  const horizon = compare
+    ? Math.max(result.timeToGround, secondResult.timeToGround)
+    : result.timeToGround
+  const firstLabel = GRAVITY_PRESETS.find((item) => item.id === preset)?.label ?? copy.custom
+  const secondLabel = GRAVITY_PRESETS.find((item) => item.id === comparePreset)?.label ?? copy.custom
+
   const linkValues = { height: inputs.height, v0: inputs.initialSpeed, g: inputs.gravity }
   useLinkSync('free-fall', linkValues)
 
   const update = (patch: Partial<FreeFallInputs>) => {
     const next = { ...inputs, ...patch }
     setInputs(next)
-    setTime(solveFreeFall(next).timeToGround)
+    // Park on the end of the slower drop, so compare mode keeps both objects.
+    const slower = compare ? solveFreeFall({ ...next, gravity: compareGravity }).timeToGround : 0
+    setTime(Math.max(solveFreeFall(next).timeToGround, slower))
     setPlaying(false)
   }
 
@@ -90,68 +115,54 @@ export function FreeFallModule() {
   // The drop starts at rest on the ground line; Play is always available, even
   // when the OS asks for reduced motion, because the student starts it.
   useAnimationLoop(playing, speed, (delta) => {
-    setTime((previous) => Math.min(previous + delta, result.timeToGround))
+    setTime((previous) => Math.min(previous + delta, horizon))
   })
 
   useEffect(() => {
-    if (playing && time >= result.timeToGround - 1e-9) setPlaying(false)
-  }, [playing, time, result.timeToGround])
+    if (playing && time >= horizon - 1e-9) setPlaying(false)
+  }, [playing, time, horizon])
 
   const toggle = useCallback(() => {
     if (playing) {
       setPlaying(false)
       return
     }
-    if (time >= result.timeToGround - 1e-9) setTime(0)
+    if (time >= horizon - 1e-9) setTime(0)
     setPlaying(true)
-  }, [playing, result.timeToGround, time])
+  }, [playing, horizon, time])
 
   const reset = useCallback(() => {
     setPlaying(false)
-    setTime(result.timeToGround)
-  }, [result.timeToGround])
+    setTime(horizon)
+  }, [horizon])
 
   const draw: DrawFn = useCallback(
     (ctx, width, height, theme) => {
-      drawFreeFallScene(ctx, { inputs, result, time }, theme, { width, height })
+      const shared = { inputs, result, time }
+      const state = compare
+        ? { ...shared, compare: { inputs: { ...inputs, gravity: compareGravity }, result: secondResult } }
+        : shared
+      drawFreeFallScene(ctx, state, theme, { width, height })
     },
-    [inputs, result, time],
+    [inputs, result, time, compare, compareGravity, secondResult],
   )
 
   const currentHeight = heightAt(time, inputs)
   const currentSpeed = speedAt(time, inputs)
   const fallen = Math.max(inputs.height - currentHeight, 0)
 
-  const solution: SolutionStep[] = [
-    {
-      title: copy.solution[0],
-      formula: String.raw`T = \frac{-v_0 + \sqrt{v_0^2 + 2gh}}{g}`,
-      substitution:
-        String.raw`T = \frac{-${formatNumber(inputs.initialSpeed)} + \sqrt{${formatNumber(
-          inputs.initialSpeed,
-        )}^2 + 2(${formatNumber(inputs.gravity)})(${formatNumber(inputs.height)})}}` +
-        String.raw`{${formatNumber(inputs.gravity)}} = ${formatNumber(result.timeToGround)}\ \text{s}`,
-    },
-    {
-      title: copy.solution[1],
-      formula: String.raw`v = \sqrt{v_0^2 + 2gh}`,
-      substitution:
-        String.raw`v = \sqrt{${formatNumber(inputs.initialSpeed)}^2 + 2(${formatNumber(
-          inputs.gravity,
-        )})(${formatNumber(inputs.height)})} = ${formatNumber(result.impactSpeed)}` +
-        String.raw`\ \text{m/s}`,
-    },
-  ]
+  const solution = freeFallSolution(inputs, result)
   return (
     <ModuleLayout
       spec={spec}
       action={<ShareLink href={linkFor('free-fall', linkValues)} />}
       canvasLabel={copy.canvasLabel(
-        `Dropped from ${formatNumber(inputs.height)} metres under gravity ${formatNumber(
-          inputs.gravity,
-        )} metres per second squared; lands after ${formatNumber(
-          result.timeToGround,
-        )} seconds at ${formatNumber(result.impactSpeed)} metres per second.`,
+        `Dropped from ${formatNumber(inputs.height)} metres under gravity ${formatNumber(inputs.gravity)} ` +
+          `metres per second squared; lands after ${formatNumber(result.timeToGround)} seconds at ` +
+          `${formatNumber(result.impactSpeed)} metres per second.` +
+          (compare
+            ? ` A second object under ${secondLabel} gravity lands after ${formatNumber(secondResult.timeToGround)} seconds.`
+            : ''),
       )}
       draw={draw}
       onTogglePlay={toggle}
@@ -208,6 +219,24 @@ export function FreeFallModule() {
               update({ gravity: value })
             }}
           />
+          <Toggle
+            label={copy.compare.toggle}
+            hint={copy.compare.toggleHint}
+            checked={compare}
+            onChange={(next) => {
+              setCompare(next)
+              setPlaying(false)
+              setTime(next ? Math.max(result.timeToGround, secondResult.timeToGround) : result.timeToGround)
+            }}
+          />
+          {compare ? (
+            <SegmentedControl
+              label={copy.compare.second}
+              options={SECOND_OPTIONS}
+              value={comparePreset}
+              onChange={setComparePreset}
+            />
+          ) : null}
         </div>
       }
       results={
@@ -247,11 +276,18 @@ export function FreeFallModule() {
         />
       }
       symbols={copy.symbols}
+      extras={
+        compare ? (
+          <ComparePanel
+            first={{ label: firstLabel, result }}
+            second={{ label: secondLabel, result: secondResult }}
+          />
+        ) : undefined
+      }
       solution={
         <>
           <p className={styles.asideNote}>
-            {copy.fallen} {formatNumber(fallen)} {en.units.metre} · {formatNumber(time)}{' '}
-            {en.units.second}
+            {`${copy.fallen} ${formatNumber(fallen)} ${en.units.metre} · ${formatNumber(time)} ${en.units.second}`}
           </p>
           <SolutionSteps steps={solution} />
         </>

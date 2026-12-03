@@ -41,7 +41,7 @@ const COUNT_OPTIONS: SegmentOption<string>[] = Array.from(
   (_, index) => String(RESISTOR_COUNT.min + index),
 ).map((count) => ({ value: count, label: count }))
 
-/** Values a newly added resistor starts from, so a 4 Ω pair grows predictably. */
+/** Values a newly added resistor starts from, so a 4 Î© pair grows predictably. */
 const SPARE_RESISTANCES = [4, 6, 8, 10]
 
 /** A shared link restores the whole circuit; junk falls back to the defaults. */
@@ -59,7 +59,7 @@ function circuitFromHash(): { mode: CircuitMode; voltage: number; resistances: n
       CIRCUIT_RANGES.voltage.min,
       CIRCUIT_RANGES.voltage.max,
     ),
-    // Every resistor is clamped to the 1–100 Ω guard, so no link can short us out.
+    // Every resistor is clamped to the 1â€“100 Î© guard, so no link can short us out.
     resistances: Array.from({ length: count }, (_, index) =>
       clamp(
         numberFrom(values, `r${index + 1}`, SPARE_RESISTANCES[index]),
@@ -70,7 +70,7 @@ function circuitFromHash(): { mode: CircuitMode; voltage: number; resistances: n
   }
 }
 
-/** Module 04 — series / parallel solver with a schematic that shows current. */
+/** Module 04 â€” series / parallel solver with a schematic that shows current. */
 export function CircuitsModule() {
   const reducedMotion = useReducedMotion()
   const [initial] = useState(circuitFromHash)
@@ -208,7 +208,7 @@ export function CircuitsModule() {
             max={CIRCUIT_RANGES.voltage.max}
             step={1}
             unit={en.units.volt}
-            hint={`${CIRCUIT_RANGES.voltage.min}–${CIRCUIT_RANGES.voltage.max}`}
+            hint={`${CIRCUIT_RANGES.voltage.min}â€“${CIRCUIT_RANGES.voltage.max}`}
             onChange={setVoltage}
           />
           <SegmentedControl
@@ -226,7 +226,7 @@ export function CircuitsModule() {
               max={CIRCUIT_RANGES.resistance.max}
               step={1}
               unit={en.units.ohm}
-              hint={`${CIRCUIT_RANGES.resistance.min}–${CIRCUIT_RANGES.resistance.max}`}
+              hint={`${CIRCUIT_RANGES.resistance.min}â€“${CIRCUIT_RANGES.resistance.max}`}
               onChange={(value) => setResistance(index, value)}
             />
           ))}
@@ -295,6 +295,3 @@ export function CircuitsModule() {
     />
   )
 }
-
-
-

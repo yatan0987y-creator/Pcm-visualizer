@@ -17,10 +17,14 @@ export type FreeFallSceneState = {
   result: FreeFallResult
   /** Seconds since release. */
   time: number
+  /** Compare mode (PRD 5.2, P1): a second object under another gravity. */
+  compare?: { inputs: FreeFallInputs; result: FreeFallResult } | null
 }
 
 const SAMPLES = 60
 const TRAIL_MARKS = 10
+/** Half the gap between the two lanes in compare mode, in pixels. */
+const LANE_OFFSET = 16
 
 function buildSamples(
   values: (time: number) => number,
@@ -42,7 +46,7 @@ function drawFallColumn(
   state: FreeFallSceneState,
   theme: CanvasTheme,
 ): void {
-  const { inputs, result, time } = state
+  const { inputs, result, time, compare } = state
   const left = rect.x + 46
   const top = rect.y + 22
   const width = Math.max(rect.width - 60, 20)
@@ -79,33 +83,64 @@ function drawFallColumn(
     3, 5,
   ])
 
-  // Trail: positions at equal time intervals, so the spacing visibly grows.
-  for (let i = 0; i <= TRAIL_MARKS; i += 1) {
-    const markTime = (i / TRAIL_MARKS) * result.timeToGround
-    if (markTime > time) break
-    const markY = Math.max(inputs.height - distanceFallen(markTime, inputs), 0)
-    drawDot(ctx, { x: centerX, y: toY(markY) }, 2.5, theme.teal, 0.2 + (0.55 * i) / TRAIL_MARKS)
+  // One lane per object. Compare mode puts the two objects on the same height
+  // scale, side by side, so the gap between them is the whole lesson.
+  const lanes = compare
+    ? [
+        { inputs, result, time, x: centerX - LANE_OFFSET, color: theme.amber },
+        { inputs: compare.inputs, result: compare.result, time, x: centerX + LANE_OFFSET, color: theme.teal },
+      ]
+    : [{ inputs, result, time, x: centerX, color: theme.amber }]
+
+  for (const lane of lanes) {
+    // The object stops at its own ground, whenever that comes.
+    const laneTime = Math.min(lane.time, lane.result.timeToGround)
+    const away = lane.x <= centerX ? -1 : 1
+
+    // Trail: positions at equal time intervals, so the spacing visibly grows.
+    for (let i = 0; i <= TRAIL_MARKS; i += 1) {
+      const markTime = (i / TRAIL_MARKS) * lane.result.timeToGround
+      if (markTime > laneTime) break
+      const markY = Math.max(lane.inputs.height - distanceFallen(markTime, lane.inputs), 0)
+      drawDot(ctx, { x: lane.x, y: toY(markY) }, 2.5, lane.color, 0.2 + (0.55 * i) / TRAIL_MARKS)
+    }
+
+    const laneHeight = heightAt(laneTime, lane.inputs)
+    const laneY = toY(laneHeight)
+    drawDot(ctx, { x: lane.x, y: laneY }, 10, lane.color, 0.16)
+    drawDot(ctx, { x: lane.x, y: laneY }, 6, lane.color)
+
+    // The readout uses the lowercase h: it is the height at this instant, while
+    // H in the projectile module is the apex of the whole flight.
+    drawLabel(
+      ctx,
+      `${en.canvas.heightNow} ${formatNumber(laneHeight)} m`,
+      lane.x + away * 14,
+      laneY - 10,
+      theme,
+      { color: theme.text, plate: true, align: away < 0 ? 'right' : 'left' },
+    )
+    drawLabel(
+      ctx,
+      `${en.canvas.speed} ${formatNumber(speedAt(laneTime, lane.inputs))} m/s`,
+      lane.x + away * 14,
+      laneY + 10,
+      theme,
+      { color: lane.color, plate: true, align: away < 0 ? 'right' : 'left' },
+    )
+
+    // In compare mode the lane also has to say which gravity it is falling under.
+    if (compare) {
+      drawLabel(
+        ctx,
+        `${formatNumber(lane.inputs.gravity, 2)} ${en.units.metrePerSecondSquared}`,
+        lane.x + away * 14,
+        laneY + 26,
+        theme,
+        { color: theme.muted, plate: true, align: away < 0 ? 'right' : 'left' },
+      )
+    }
   }
-
-  const currentHeight = heightAt(time, inputs)
-  const objectY = toY(currentHeight)
-  drawDot(ctx, { x: centerX, y: objectY }, 10, theme.amber, 0.16)
-  drawDot(ctx, { x: centerX, y: objectY }, 6, theme.amber)
-
-  // The free-fall readout uses the lowercase h: it is the height at this
-  // instant, while H in the projectile module is the apex of the whole flight.
-  drawLabel(ctx, `${en.canvas.heightNow} ${formatNumber(currentHeight)} m`, centerX + 14, objectY - 10, theme, {
-    color: theme.text,
-    plate: true,
-  })
-  drawLabel(
-    ctx,
-    `${en.canvas.speed} ${formatNumber(speedAt(time, inputs))} m/s`,
-    centerX + 14,
-    objectY + 10,
-    theme,
-    { color: theme.teal, plate: true },
-  )
 }
 
 /**
