@@ -1,0 +1,229 @@
+/*
+ * Styling shared by the four module screens: the control column, the pin list
+ * (Projectile) and the per-resistor table (Circuits).
+ */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pinActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.pinButton,
+.clearButton {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.pinButton {
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+
+.pinButton:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+/* Three pinned runs is the ceiling (PRD 5.1), so the button rests when full. */
+.pinButton:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.clearButton {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.clearButton:hover {
+  color: var(--coral);
+  border-color: var(--coral);
+}
+
+.pinEmpty {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* One plain sentence sitting above a panel's main content. */
+.asideNote {
+  margin-bottom: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pinList {
+  display: flex;
+  flex-direction: column;
+}
+
+.pinRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pinRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.pinLabel {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--teal);
+}
+
+.pinValue {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.pinRemove {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pinRemove:hover {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table caption {
+  padding-bottom: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.table th {
+  padding: var(--space-2) 6px var(--space-2) 0;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table td {
+  padding: var(--space-2) 6px var(--space-2) 0;
+  color: var(--text);
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+
+.table td:first-child {
+  color: var(--muted);
+  text-align: left;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* Pendulum energy bars: kinetic, potential and the constant total. */
+.energy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.energyRow {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.energyLabel {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.energyTrack {
+  height: 6px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.energyFill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 90ms linear;
+}
+
+.kinetic {
+  background: var(--amber);
+}
+
+.potential {
+  background: var(--teal);
+}
+
+.total {
+  background: var(--muted);
+}
+
+.energyValue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-align: right;
+}
+
+.energyFoot {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
