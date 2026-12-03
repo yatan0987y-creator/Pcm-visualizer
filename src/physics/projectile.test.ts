@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { roundTo } from '../lib/number'
 import {
   clampProjectileInputs,
+  judgeShot,
   positionAt,
+  randomTarget,
   resolveVelocity,
   solveProjectile,
+  TARGET_RADIUS,
   velocityAt,
 } from './projectile'
 
@@ -101,5 +104,56 @@ describe('trajectory', () => {
     expect(Math.abs(velocityAt(result.timeOfFlight / 2, base).vy)).toBeLessThan(1e-6)
     expect(roundTo(velocityAt(result.timeOfFlight, base).vy)).toBe(-14.14)
     expect(roundTo(velocityAt(0.7, base).vx)).toBe(14.14)
+  })
+})
+
+describe('target challenge (PRD 5.1, P1)', () => {
+  it('always draws a target between 15 and 60 m', () => {
+    expect(randomTarget(() => 0)).toBe(15)
+    expect(randomTarget(() => 1)).toBe(60)
+    expect(randomTarget(() => 0.5)).toBe(37.5)
+    for (const roll of [0.03, 0.27, 0.5, 0.66, 0.91]) {
+      const target = randomTarget(() => roll)
+      expect(target).toBeGreaterThanOrEqual(15)
+      expect(target).toBeLessThanOrEqual(60)
+    }
+  })
+
+  it('keeps the radius at 1.5 m, and treats the edge of the ring as a hit', () => {
+    expect(TARGET_RADIUS).toBe(1.5)
+    expect(judgeShot(40, 40).hit).toBe(true)
+    expect(judgeShot(40 + TARGET_RADIUS, 40).hit).toBe(true)
+    expect(judgeShot(40 - TARGET_RADIUS, 40).hit).toBe(true)
+    expect(judgeShot(40 + TARGET_RADIUS + 0.01, 40).hit).toBe(false)
+    expect(judgeShot(40, 40).error).toBe(0)
+  })
+
+  it('reports the distance error and which side the shot fell on', () => {
+    const shortShot = judgeShot(34.2, 40)
+    expect(roundTo(shortShot.error)).toBe(5.8)
+    expect(shortShot.short).toBe(true)
+
+    const longShot = judgeShot(46.4, 40)
+    expect(roundTo(longShot.error)).toBe(6.4)
+    expect(longShot.short).toBe(false)
+  })
+
+  it('judges the range the solver actually returns', () => {
+    // 45 degrees gives the longest range at h = 0, so a target placed there is
+    // reachable and 30 degrees falls short of the same spot.
+    const flat = { speed: 20, height: 0, gravity: 9.8 }
+    const at45 = solveProjectile({ ...flat, angleDeg: 45 })
+    const at30 = solveProjectile({ ...flat, angleDeg: 30 })
+
+    expect(judgeShot(at45.range, at45.range).hit).toBe(true)
+    expect(at45.range).toBeGreaterThan(at30.range)
+    expect(judgeShot(at30.range, at45.range).short).toBe(true)
+  })
+
+  it('stays finite on junk input', () => {
+    const verdict = judgeShot(Number.NaN, Number.NaN)
+    expect(Number.isFinite(verdict.error)).toBe(true)
+    expect(randomTarget(() => Number.NaN)).toBeGreaterThanOrEqual(15)
+    expect(randomTarget(() => 4)).toBeLessThanOrEqual(60)
   })
 })

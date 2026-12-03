@@ -1,4 +1,4 @@
-import { clamp } from '../lib/number'
+import { clamp, roundTo } from '../lib/number'
 
 /** Inputs for a launch, in SI units; angles are degrees at the UI boundary. */
 export type ProjectileInputs = {
@@ -90,4 +90,45 @@ export function velocityAt(t: number, inputs: ProjectileInputs): { vx: number; v
   const { vx, vy0 } = resolveVelocity(speed, angleDeg)
   const time = Math.max(safe(t, 0), 0)
   return { vx, vy: vy0 - gravity * time }
+}
+
+/** Challenge target (PRD 5.1): 15 to 60 m away, on the ground. */
+export const TARGET_DISTANCE = { min: 15, max: 60 } as const
+
+/** Half-width of the target ring, m. It sits on the ground, so it is a length. */
+export const TARGET_RADIUS = 1.5
+
+export type TargetVerdict = {
+  /** True when the landing point falls inside the target ring. */
+  hit: boolean
+  /** Distance between the landing point and the target centre, m. */
+  error: number
+  /** True when the shot landed short of the centre (it did not reach it). */
+  short: boolean
+}
+
+/**
+ * Draw a fresh target distance. `random` is injectable so the tests can pin the
+ * value instead of hoping for a particular roll.
+ */
+export function randomTarget(random: () => number = Math.random): number {
+  const roll = clamp(safe(random(), 0.5), 0, 1)
+  const span = TARGET_DISTANCE.max - TARGET_DISTANCE.min
+  return roundTo(TARGET_DISTANCE.min + roll * span, 1)
+}
+
+/**
+ * Judge one shot. The projectile lands at x = range (the same R the results
+ * panel shows) and the target centre sits at x = distance, so the shot is a hit
+ * when the two are within one radius of each other.
+ */
+export function judgeShot(
+  range: number,
+  distance: number,
+  radius: number = TARGET_RADIUS,
+): TargetVerdict {
+  const landing = safe(range, 0)
+  const target = safe(distance, TARGET_DISTANCE.min)
+  const error = Math.abs(landing - target)
+  return { hit: error <= Math.max(safe(radius, TARGET_RADIUS), 0), error, short: landing < target }
 }

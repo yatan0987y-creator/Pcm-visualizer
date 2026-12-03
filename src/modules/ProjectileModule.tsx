@@ -4,23 +4,43 @@ import { useAnimationLoop } from '../canvas/useAnimationLoop'
 import type { DrawFn } from '../canvas/types'
 import { Playback } from '../components/ui/Playback'
 import { ResultsList } from '../components/ui/ResultsList'
+import { SegmentedControl, type SegmentOption } from '../components/ui/SegmentedControl'
 import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
-import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
+import { SolutionSteps } from '../components/ui/SolutionSteps'
 import { Toggle } from '../components/ui/Toggle'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
 import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
 import { useLinkSync } from '../lib/useLinkSync'
 import { DEFAULT_GRAVITY, GRAVITY_RANGE, GRAVITY_STEP, PROJECTILE_RANGES } from '../physics/constants'
-import { clampProjectileInputs, solveProjectile, type ProjectileInputs } from '../physics/projectile'
+import {
+  clampProjectileInputs,
+  judgeShot,
+  randomTarget,
+  solveProjectile,
+  TARGET_RADIUS,
+  type ProjectileInputs,
+  type TargetVerdict,
+} from '../physics/projectile'
 import { ModuleLayout } from './ModuleLayout'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
+import { ChallengePanel } from './projectile/ChallengePanel'
 import { MAX_PINS, PinPanel } from './projectile/PinPanel'
+import { projectileResults } from './projectile/results'
+import { projectileSolution } from './projectile/solution'
 
 const copy = en.modules.projectile
 const spec = findSpec('projectile')
+
+/** Sandbox is the default; Challenge hides the simulator's conveniences. */
+type ProjectileMode = 'sandbox' | 'challenge'
+
+const MODE_OPTIONS: SegmentOption<ProjectileMode>[] = [
+  { value: 'sandbox', label: copy.challenge.sandbox },
+  { value: 'challenge', label: copy.challenge.challenge },
+]
 
 const INITIAL_INPUTS: ProjectileInputs = {
   speed: PROJECTILE_RANGES.speed.initial,
@@ -44,7 +64,7 @@ function inputsFromHash(): ProjectileInputs {
   })
 }
 
-/** Module 01 — projectile flight with velocity vectors and pinned comparisons. */
+/** Module 01 â€” projectile flight with velocity vectors and pinned comparisons. */
 export function ProjectileModule() {
   const [inputs, setInputs] = useState<ProjectileInputs>(inputsFromHash)
   const result = useMemo(() => solveProjectile(inputs), [inputs])
@@ -53,6 +73,12 @@ export function ProjectileModule() {
   const [speed, setSpeed] = useState(1)
   const [showVectors, setShowVectors] = useState(true)
   const [pins, setPins] = useState<PinnedRun[]>([])
+  const [mode, setMode] = useState<ProjectileMode>('sandbox')
+  const [target, setTarget] = useState(() => randomTarget())
+  const [attempts, setAttempts] = useState(0)
+  const [verdict, setVerdict] = useState<TargetVerdict | null>(null)
+  // True while a challenge shot is still in the air.
+  const [shotInFlight, setShotInFlight] = useState(false)
 
   // The address bar always carries this exact setup, so "Copy link" needs no work.
   const linkValues = {
@@ -69,6 +95,9 @@ export function ProjectileModule() {
     setInputs(next)
     setTime(solveProjectile(next).timeOfFlight)
     setPlaying(false)
+    // The old verdict described the old arc, so it goes with it.
+    setVerdict(null)
+    setShotInFlight(false)
   }
 
   // Nothing auto-plays: the arc is already drawn at rest, and the student can
@@ -77,10 +106,30 @@ export function ProjectileModule() {
     setTime((previous) => Math.min(previous + delta, result.timeOfFlight))
   })
 
-  // Stop at the landing instead of running an idle frame loop.
+  // Land the flight: stop the loop, and judge the shot in challenge mode.
   useEffect(() => {
-    if (playing && time >= result.timeOfFlight - 1e-9) setPlaying(false)
-  }, [playing, time, result.timeOfFlight])
+    if (!playing || time < result.timeOfFlight - 1e-9) return
+    setPlaying(false)
+    if (mode !== 'challenge' || !shotInFlight) return
+    setShotInFlight(false)
+    setVerdict(judgeShot(result.range, target))
+    setAttempts((previous) => previous + 1)
+  }, [playing, time, result.timeOfFlight, mode, shotInFlight, result.range, target])
+
+  /** Challenge launch: fire the current settings from t = 0 at the target. */
+  const launch = useCallback(() => {
+    setVerdict(null)
+    setShotInFlight(true)
+    setTime(0)
+    setPlaying(true)
+  }, [])
+
+  const newTarget = () => {
+    setTarget(randomTarget())
+    setVerdict(null)
+    setAttempts(0)
+    setShotInFlight(false)
+  }
 
   const toggle = useCallback(() => {
     if (playing) {
@@ -98,12 +147,21 @@ export function ProjectileModule() {
 
   const draw: DrawFn = useCallback(
     (ctx, width, height, theme) => {
-      drawProjectileScene(ctx, { inputs, result, time, pins, showVectors }, theme, {
-        width,
-        height,
-      })
+      drawProjectileScene(
+        ctx,
+        {
+          inputs,
+          result,
+          time,
+          pins,
+          showVectors,
+          target: mode === 'challenge' ? { distance: target, radius: TARGET_RADIUS } : null,
+        },
+        theme,
+        { width, height },
+      )
     },
-    [inputs, result, time, pins, showVectors],
+    [inputs, result, time, pins, showVectors, mode, target],
   )
 
   const addPin = () => {
@@ -116,46 +174,6 @@ export function ProjectileModule() {
     setPins((previous) => [...previous, pin].slice(-MAX_PINS))
   }
 
-  const solution: SolutionStep[] = [
-    {
-      title: copy.solution[0],
-      formula: String.raw`u_x = u\cos\theta,\quad u_y = u\sin\theta`,
-      substitution:
-        String.raw`u_x = ${formatNumber(result.vx)},\quad u_y = ${formatNumber(result.vy0)}` +
-        String.raw`\ \text{m/s}`,
-    },
-    {
-      title: copy.solution[1],
-      formula: String.raw`T = \frac{u_y + \sqrt{u_y^2 + 2gh}}{g}`,
-      substitution:
-        String.raw`T = \frac{${formatNumber(result.vy0)} + \sqrt{${formatNumber(result.vy0)}^2 + ` +
-        String.raw`2(${formatNumber(inputs.gravity)})(${formatNumber(inputs.height)})}}` +
-        String.raw`{${formatNumber(inputs.gravity)}} = ${formatNumber(result.timeOfFlight)}` +
-        String.raw`\ \text{s}`,
-    },
-    {
-      title: copy.solution[2],
-      formula: String.raw`H = h + \frac{u_y^2}{2g}`,
-      substitution:
-        String.raw`H = ${formatNumber(inputs.height)} + \frac{${formatNumber(result.vy0)}^2}` +
-        String.raw`{2(${formatNumber(inputs.gravity)})} = ${formatNumber(result.maxHeight)}` +
-        String.raw`\ \text{m}`,
-    },
-    {
-      title: copy.solution[3],
-      formula: String.raw`R = u_x T`,
-      substitution:
-        String.raw`R = (${formatNumber(result.vx)})(${formatNumber(result.timeOfFlight)}) = ` +
-        String.raw`${formatNumber(result.range)}\ \text{m}`,
-    },
-    {
-      title: copy.solution[4],
-      formula: String.raw`v = \sqrt{u_x^2 + (gT - u_y)^2}`,
-      substitution:
-        String.raw`v = ${formatNumber(result.impactSpeed)}\ \text{m/s at }` +
-        String.raw`${formatNumber(result.impactAngleDeg)}^\circ`,
-    },
-  ]
 
   return (
     <ModuleLayout
@@ -172,7 +190,7 @@ export function ProjectileModule() {
       draw={draw}
       onTogglePlay={toggle}
       onReset={reset}
-      note={copy.note}
+      note={mode === 'challenge' ? undefined : copy.note}
       playback={
         <Playback
           playing={playing}
@@ -184,6 +202,12 @@ export function ProjectileModule() {
       }
       controls={
         <div className={styles.controls}>
+          <SegmentedControl
+            label={copy.challenge.mode}
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={setMode}
+          />
           <Slider
             label={copy.controls.speed}
             value={inputs.speed}
@@ -191,7 +215,7 @@ export function ProjectileModule() {
             max={PROJECTILE_RANGES.speed.max}
             step={1}
             unit={en.units.metrePerSecond}
-            hint={`${PROJECTILE_RANGES.speed.min}–${PROJECTILE_RANGES.speed.max}`}
+            hint={`${PROJECTILE_RANGES.speed.min}â€“${PROJECTILE_RANGES.speed.max}`}
             onChange={(value) => update({ speed: value })}
           />
           <Slider
@@ -201,7 +225,7 @@ export function ProjectileModule() {
             max={PROJECTILE_RANGES.angle.max}
             step={1}
             unit={en.units.degree}
-            hint={`${PROJECTILE_RANGES.angle.min}–${PROJECTILE_RANGES.angle.max}`}
+            hint={`${PROJECTILE_RANGES.angle.min}â€“${PROJECTILE_RANGES.angle.max}`}
             onChange={(value) => update({ angleDeg: value })}
           />
           <Slider
@@ -211,7 +235,7 @@ export function ProjectileModule() {
             max={PROJECTILE_RANGES.height.max}
             step={1}
             unit={en.units.metre}
-            hint={`${PROJECTILE_RANGES.height.min}–${PROJECTILE_RANGES.height.max}`}
+            hint={`${PROJECTILE_RANGES.height.min}â€“${PROJECTILE_RANGES.height.max}`}
             onChange={(value) => update({ height: value })}
           />
           <Slider
@@ -222,63 +246,32 @@ export function ProjectileModule() {
             step={GRAVITY_STEP}
             decimals={1}
             unit={en.units.metrePerSecondSquared}
-            hint={`${GRAVITY_RANGE.min}–${GRAVITY_RANGE.max}`}
+            hint={`${GRAVITY_RANGE.min}â€“${GRAVITY_RANGE.max}`}
             onChange={(value) => update({ gravity: value })}
           />
           <Toggle label={copy.vectors} checked={showVectors} onChange={setShowVectors} />
         </div>
       }
-      results={
-        <ResultsList
-          items={[
-            {
-              label: copy.results.timeOfFlight,
-              symbol: 'T',
-              value: result.timeOfFlight,
-              unit: en.units.second,
-              hint: copy.hints.timeOfFlight,
-              emphasis: true,
-            },
-            {
-              label: copy.results.maxHeight,
-              symbol: 'H',
-              value: result.maxHeight,
-              unit: en.units.metre,
-              hint: copy.hints.maxHeight,
-            },
-            {
-              label: copy.results.range,
-              symbol: 'R',
-              value: result.range,
-              unit: en.units.metre,
-              hint: copy.hints.range,
-              emphasis: true,
-            },
-            {
-              label: copy.results.impactSpeed,
-              symbol: 'v',
-              value: result.impactSpeed,
-              unit: en.units.metrePerSecond,
-              hint: copy.hints.impactSpeed,
-            },
-            {
-              label: copy.results.impactAngle,
-              value: result.impactAngleDeg,
-              unit: en.units.degree,
-              hint: copy.hints.impactAngle,
-            },
-          ]}
-        />
-      }
-      solution={<SolutionSteps steps={solution} />}
+      results={<ResultsList items={projectileResults(result)} />}
+      solution={<SolutionSteps steps={projectileSolution(inputs, result)} />}
       symbols={copy.symbols}
       extras={
-        <PinPanel
-          pins={pins}
-          onPin={addPin}
-          onClear={() => setPins([])}
-          onRemove={(id) => setPins((previous) => previous.filter((item) => item.id !== id))}
-        />
+        mode === 'challenge' ? (
+          <ChallengePanel
+            target={target}
+            attempts={attempts}
+            verdict={verdict}
+            onLaunch={launch}
+            onNewTarget={newTarget}
+          />
+        ) : (
+          <PinPanel
+            pins={pins}
+            onPin={addPin}
+            onClear={() => setPins([])}
+            onRemove={(id) => setPins((previous) => previous.filter((item) => item.id !== id))}
+          />
+        )
       }
     />
   )

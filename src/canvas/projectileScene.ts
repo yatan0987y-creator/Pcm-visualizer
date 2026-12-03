@@ -34,6 +34,8 @@ export type ProjectileSceneState = {
   time: number
   pins: PinnedRun[]
   showVectors: boolean
+  /** Challenge target on the ground; null keeps the sandbox clean. */
+  target?: { distance: number; radius: number } | null
 }
 
 const SAMPLES = 96
@@ -66,14 +68,15 @@ export function drawProjectileScene(
   theme: CanvasTheme,
   viewport: { width: number; height: number },
 ): void {
-  const { inputs, result, time, pins, showVectors } = state
+  const { inputs, result, time, pins, showVectors, target } = state
 
-  // The world follows the flight, so the arc always fills the sheet. Eight
-  // per cent of extra room past the landing point and above the apex keeps the
-  // markers, the velocity vectors and their labels off the canvas edge.
+  // The world follows the flight, so the arc always fills the sheet, and in
+  // challenge mode it stretches to keep the target on screen even when the shot
+  // falls short. Eight per cent of extra room past the landing point and above
+  // the apex keeps the markers, vectors and labels off the canvas edge.
   const world = {
     xMin: 0,
-    xMax: Math.max(result.range, 8) * 1.08,
+    xMax: Math.max(result.range, target ? target.distance + target.radius : 8) * 1.08,
     yMin: 0,
     yMax: Math.max(result.maxHeight, 4) * 1.08,
   }
@@ -102,6 +105,33 @@ export function drawProjectileScene(
       points.push(toScreen(position.x, position.y))
     }
     return points
+  }
+
+  // The challenge target sits on the ground under everything else: a bar one
+  // ring wide, drawn at the honest scale, plus a tick and its distance.
+  if (target) {
+    const centre = toScreen(target.distance, 0)
+    const left = toScreen(target.distance - target.radius, 0)
+    const right = toScreen(target.distance + target.radius, 0)
+
+    ctx.save()
+    ctx.strokeStyle = theme.teal
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(left.x, left.y)
+    ctx.lineTo(right.x, right.y)
+    ctx.stroke()
+    ctx.restore()
+
+    dashedLine(ctx, centre, { x: centre.x, y: centre.y - 26 }, theme.teal, [3, 4])
+    drawLabelBlock(
+      ctx,
+      [`${en.modules.projectile.challenge.target} ${formatNumber(target.distance, 1)} m`],
+      { x: centre.x + 6, y: centre.y - 30 },
+      theme,
+      plot,
+      { color: theme.teal, side: 'right', gap: 6, alignY: 'bottom' },
+    )
   }
 
   // 1. Pinned runs: muted and dashed, so they stay behind the live flight.

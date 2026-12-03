@@ -227,3 +227,47 @@
   color: var(--muted);
 }
 
+/* Challenge mode (Projectile): the target distance, the attempt counter and the
+   verdict of the last shot. */
+.scoreRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scoreLabel {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.scoreValue {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.verdict {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* A hit is data, so it stays teal; a miss is the warning colour. */
+.hit {
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.miss {
+  font-weight: 600;
+  color: var(--coral);
+}
+
