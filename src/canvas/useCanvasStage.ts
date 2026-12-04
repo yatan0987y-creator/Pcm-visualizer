@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { backingStore, sameStage, stageSize, type StageSize } from './stage'
 import type { DrawFn } from './types'
 import { readTheme } from './theme'
-
-type StageSize = { width: number; height: number; dpr: number }
 
 /**
  * Keep a canvas sized to its container in device pixels, then repaint through
  * the supplied pure draw function. Drawing happens in CSS pixels because the
  * context transform absorbs the device pixel ratio (crisp on retina, cheap fills).
+ * The numbers themselves are worked out in ./stage, where they are unit-tested.
  */
 export function useCanvasStage(draw: DrawFn) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -38,13 +38,8 @@ export function useCanvasStage(draw: DrawFn) {
 
     const measure = () => {
       const rect = host.getBoundingClientRect()
-      // Cap the ratio: a 3x buffer is already plenty and keeps fills cheap.
-      const dpr = Math.min(window.devicePixelRatio || 1, 3)
-      const width = Math.max(1, Math.round(rect.width))
-      const height = Math.max(1, Math.round(rect.height))
-      setSize((prev) =>
-        prev.width === width && prev.height === height && prev.dpr === dpr ? prev : { width, height, dpr },
-      )
+      const next = stageSize(rect.width, rect.height, window.devicePixelRatio)
+      setSize((prev) => (sameStage(prev, next) ? prev : next))
     }
 
     measure()
@@ -65,10 +60,9 @@ export function useCanvasStage(draw: DrawFn) {
     const canvas = canvasRef.current
     if (!canvas || size.width === 0 || size.height === 0) return
 
-    const pixelWidth = Math.round(size.width * size.dpr)
-    const pixelHeight = Math.round(size.height * size.dpr)
-    if (canvas.width !== pixelWidth) canvas.width = pixelWidth
-    if (canvas.height !== pixelHeight) canvas.height = pixelHeight
+    const pixels = backingStore(size)
+    if (canvas.width !== pixels.width) canvas.width = pixels.width
+    if (canvas.height !== pixels.height) canvas.height = pixels.height
   }, [size])
 
   /**

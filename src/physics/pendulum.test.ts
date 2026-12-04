@@ -95,4 +95,28 @@ describe('RK4 motion', () => {
     expect(heavy.kinetic / light.kinetic).toBeCloseTo(100, 9)
     expect(heavy.potential / light.potential).toBeCloseTo(100, 9)
   })
+
+  it('caps a runaway step instead of freezing the tab', () => {
+    // A minute of backlog would be 14 400 steps; the cap keeps it bounded.
+    const motion = advancePendulumMotion(createPendulumMotion(30 * DEG), L, g, 60)
+    expect(Number.isFinite(motion.theta)).toBe(true)
+    expect(Number.isFinite(motion.omega)).toBe(true)
+    expect(motion.carry).toBe(0)
+  })
+
+  it('survives a nonsense step size and a junk carry', () => {
+    const start = createPendulumMotion(30 * DEG)
+    for (const step of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const motion = advancePendulumMotion(start, L, g, FIXED_STEP, step)
+      expect(Number.isFinite(motion.theta)).toBe(true)
+      expect(Number.isFinite(motion.omega)).toBe(true)
+    }
+    const junk = advancePendulumMotion({ theta: 0.5, omega: 0, carry: Number.NaN }, L, g, FIXED_STEP)
+    expect(Number.isFinite(junk.theta)).toBe(true)
+  })
+
+  it('banks the leftover time between frames', () => {
+    const motion = advancePendulumMotion(createPendulumMotion(30 * DEG), L, g, FIXED_STEP / 3)
+    expect(motion.carry).toBeCloseTo(FIXED_STEP / 3, 12)
+  })
 })

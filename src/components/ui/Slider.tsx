@@ -37,6 +37,8 @@ export function Slider({
 }: SliderProps) {
   const id = useId()
   const [notice, setNotice] = useState<string | null>(null)
+  // A parent that hands us NaN must not blank the control out: show the floor.
+  const current = Number.isFinite(value) ? value : min
 
   const commit = (raw: string) => {
     // An empty field is mid-edit, not an error.
@@ -56,7 +58,7 @@ export function Slider({
   }
 
   /** Amber share of the track, so the fill ends exactly under the thumb (PRD 7). */
-  const fill = max > min ? ((value - min) / (max - min)) * 100 : 0
+  const fill = max > min ? ((current - min) / (max - min)) * 100 : 0
 
   return (
     <div className={styles.slider}>
@@ -69,7 +71,7 @@ export function Slider({
             className={styles.number}
             type="number"
             inputMode="decimal"
-            value={Number(value.toFixed(decimals))}
+            value={Number(current.toFixed(decimals))}
             min={min}
             max={max}
             step={step}
@@ -87,7 +89,7 @@ export function Slider({
         min={min}
         max={max}
         step={step}
-        value={value}
+        value={current}
         onChange={(event) => commit(event.target.value)}
         style={{ '--fill': `${fill}%` } as CSSProperties}
       />

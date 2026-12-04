@@ -128,6 +128,9 @@ export type PendulumMotion = {
   carry: number
 }
 
+/** One frame may never integrate more than a second of motion, whatever it is told. */
+export const MAX_STEPS_PER_CALL = 240
+
 /** Released from rest at the requested angle. */
 export function createPendulumMotion(angleRad: number): PendulumMotion {
   return { theta: safe(angleRad, 0), omega: 0, carry: 0 }
@@ -137,6 +140,9 @@ export function createPendulumMotion(angleRad: number): PendulumMotion {
  * Advance the simulation by `deltaSeconds` using whole fixed steps of 1/240 s.
  * The remainder is carried into the next call, so the animation stays smooth
  * without ever changing the integration step.
+ *
+ * The step count is capped and a nonsense step size falls back to the PRD value,
+ * so no caller can turn this into an unbounded loop that freezes the tab.
  */
 export function advancePendulumMotion(
   motion: PendulumMotion,
@@ -145,16 +151,20 @@ export function advancePendulumMotion(
   deltaSeconds: number,
   step: number = FIXED_STEP,
 ): PendulumMotion {
-  const total = Math.max(safe(deltaSeconds, 0), 0) + motion.carry
-  const steps = Math.floor(total / step)
+  const size = step > 0 && Number.isFinite(step) ? step : FIXED_STEP
+  const total = Math.max(safe(deltaSeconds, 0), 0) + Math.max(safe(motion.carry, 0), 0)
+  const wanted = Math.floor(total / size)
+  const steps = Math.min(wanted, MAX_STEPS_PER_CALL)
   let theta = motion.theta
   let omega = motion.omega
   for (let i = 0; i < steps; i += 1) {
-    const next = rk4Step(theta, omega, step, length, gravity)
+    const next = rk4Step(theta, omega, size, length, gravity)
     theta = next.theta
     omega = next.omega
   }
-  return { theta, omega, carry: steps > 0 ? total - steps * step : total }
+  // Excess time past the cap is dropped, not banked, or the swing would spend
+  // the next frames catching up on a step it can never finish.
+  return { theta, omega, carry: wanted > steps ? 0 : total - steps * size }
 }
 
 /**
