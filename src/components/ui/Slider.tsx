@@ -73,7 +73,7 @@ export function Slider({
             min={min}
             max={max}
             step={step}
-            aria-label={`${label} value`}
+            aria-label={en.slider.value(label)}
             onChange={(event) => commit(event.target.value)}
           />
           <span className={styles.unit}>{unit}</span>

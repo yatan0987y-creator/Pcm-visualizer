@@ -27,11 +27,15 @@ export function Playback({
   return (
     <div className={styles.playback}>
       <div className={styles.buttons}>
+        {/*
+         * The name itself says what the next press does ("Play" → "Pause"), so
+         * there is no aria-pressed here: a toggle state on top of a changing
+         * name makes a screen reader announce the same fact twice.
+         */}
         <button
           type="button"
           className={styles.primary}
           onClick={onToggle}
-          aria-pressed={playing}
           aria-label={playing ? en.playback.pause : en.playback.play}
         >
           <span aria-hidden="true" className={styles.glyph} data-playing={playing}>

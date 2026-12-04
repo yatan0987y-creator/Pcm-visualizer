@@ -5,6 +5,32 @@
   background: var(--bg);
 }
 
+/*
+ * Off-screen until focused: the first Tab reveals it over the header. Amber on
+ * graphite, same contrast as the focus ring, and a 44px target on touch.
+ */
+.skip {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-weight: 600;
+  transform: translateY(calc(-100% - var(--space-4)));
+}
+
+.skip:focus {
+  transform: none;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
@@ -15,6 +41,12 @@
 .main {
   min-width: 0;
   padding: var(--space-5);
+}
+
+/* Focus lands here from the skip link, so show it inset rather than off-panel. */
+.main:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: calc(-1 * var(--space-2));
 }
 
 @media (max-width: 1099px) {

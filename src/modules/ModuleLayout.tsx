@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { StageCanvas } from '../canvas/StageCanvas'
 import type { DrawFn } from '../canvas/types'
 import { Panel } from '../components/ui/Panel'
@@ -56,6 +56,18 @@ export function ModuleLayout({
   onReset,
 }: ModuleLayoutProps) {
   usePlaybackKeys(onTogglePlay, onReset)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+
+  /*
+   * Arriving from the module rail should land on the new module's title, not
+   * back at the top of the rail. Focus only moves when the press came from a
+   * nav, so a page load or a pasted hash leaves the student's focus alone.
+   */
+  useEffect(() => {
+    const active = document.activeElement
+    if (!active || !active.closest('nav')) return
+    titleRef.current?.focus()
+  }, [spec.id])
 
   return (
     <article className={styles.module} aria-labelledby={`${spec.id}-title`}>
@@ -66,7 +78,7 @@ export function ModuleLayout({
             <Tag>{spec.navLabel}</Tag>
             {action ? <div className={styles.action}>{action}</div> : null}
           </div>
-          <h1 id={`${spec.id}-title`} className={styles.title}>
+          <h1 id={`${spec.id}-title`} ref={titleRef} tabIndex={-1} className={styles.title}>
             {spec.title}
           </h1>
           <p className={styles.tagline}>{spec.tagline}</p>

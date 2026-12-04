@@ -14,6 +14,8 @@ export const en = {
     tagline: 'See the physics before you solve it.',
     event: 'GenHacks 2026',
     mainLabel: 'Active module',
+    /** First thing in the tab order: jumps a keyboard user past the header. */
+    skipToContent: 'Skip to the simulation',
     documentTitle: (moduleTitle: string) => `${moduleTitle} — PCM Visualizer`,
   },
   about: {
@@ -85,6 +87,8 @@ export const en = {
     hint: 'Space to play or pause · R to reset',
   },
   slider: {
+    /** Accessible name for the exact-value field beside the range track. */
+    value: (label: string) => `${label} value`,
     outOfRange: (min: string, max: string, unit: string) => `Clamped to ${min}–${max} ${unit}.`,
   },
   solution: {

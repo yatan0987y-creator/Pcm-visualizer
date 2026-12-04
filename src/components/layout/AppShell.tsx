@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { en } from '../../i18n/en'
 import { useActiveModule } from '../../lib/useActiveModule'
 import { findSpec } from '../../modules/moduleSpecs'
@@ -15,6 +15,7 @@ export function AppShell() {
   const { activeModule, selectModule } = useActiveModule()
   const spec = findSpec(activeModule)
   const ActiveModule = MODULE_COMPONENTS[activeModule]
+  const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     document.title = en.app.documentTitle(spec.title)
@@ -22,10 +23,31 @@ export function AppShell() {
 
   return (
     <div className={styles.shell}>
+      {/*
+       * First in the tab order, so a keyboard user skips the header and rail.
+       * It moves focus by hand rather than following a "#main" fragment: the
+       * hash is this app's router, and a fragment would switch modules.
+       */}
+      <a
+        className={styles.skip}
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault()
+          mainRef.current?.focus()
+        }}
+      >
+        {en.app.skipToContent}
+      </a>
       <Header />
       <div className={styles.workspace}>
         <ModuleNav active={activeModule} onSelect={selectModule} />
-        <main className={styles.main} aria-label={en.app.mainLabel}>
+        <main
+          id="main"
+          ref={mainRef}
+          className={styles.main}
+          tabIndex={-1}
+          aria-label={en.app.mainLabel}
+        >
           <ActiveModule />
         </main>
       </div>
