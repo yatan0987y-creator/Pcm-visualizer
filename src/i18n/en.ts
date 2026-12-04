@@ -10,9 +10,57 @@ import { moduleCopy } from './modules'
 export const en = {
   app: {
     name: 'PCM Visualizer',
+    /** Pitch line beside the wordmark; hidden below the desktop breakpoint. */
+    tagline: 'See the physics before you solve it.',
     event: 'GenHacks 2026',
     mainLabel: 'Active module',
     documentTitle: (moduleTitle: string) => `${moduleTitle} — PCM Visualizer`,
+  },
+  about: {
+    open: 'About',
+    close: 'Close',
+    title: 'About PCM Visualizer',
+    intro:
+      'An interactive physics lab for Class 11 and 12 PCM students. Move a slider, watch the ' +
+      'simulation, and read a worked solution that uses your own numbers.',
+    formulasTitle: 'Formulas used',
+    /** One entry per module: the closed forms the results panel evaluates. */
+    formulas: [
+      {
+        module: 'Projectile Motion',
+        lines: [
+          'T = (u sin θ + √(u² sin²θ + 2gh)) / g',
+          'H = h + u² sin²θ / 2g',
+          'R = u cos θ · T',
+        ],
+      },
+      {
+        module: 'Free Fall',
+        lines: [
+          'T = (−v₀ + √(v₀² + 2gh)) / g',
+          'v = √(v₀² + 2gh)',
+          's = v₀t + ½gt²',
+        ],
+      },
+      {
+        module: 'Simple Pendulum',
+        lines: [
+          'T₀ = 2π√(L/g)',
+          'T ≈ T₀(1 + θ₀²/16 + 11θ₀⁴/3072)',
+          'v_max = √(2gL(1 − cos θ₀))',
+        ],
+      },
+      {
+        module: 'Series and Parallel',
+        lines: [
+          'Series: R_eq = ΣRᵢ',
+          'Parallel: 1/R_eq = Σ(1/Rᵢ)',
+          'I = V / R_eq  ·  P = VI',
+        ],
+      },
+    ],
+    credit:
+      'Built for GenHacks 2026. Built with AI-assisted coding; every formula is covered by unit tests.',
   },
   nav: {
     label: 'Modules',

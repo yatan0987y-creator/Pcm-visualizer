@@ -1,10 +1,13 @@
 import { en } from '../../i18n/en'
 import { DEFAULT_MODULE, hashForModule } from '../../lib/modules'
+import { AboutDialog } from './AboutDialog'
 import styles from './Header.module.css'
 
 /**
  * Wordmark plus a small inline mark: a parabola arc that ends in a dot.
  * The link returns to the default module, so the app always has a way home.
+ * The tagline is desktop-only; on narrower screens the mark and About button
+ * keep the bar from crowding.
  */
 export function Header() {
   return (
@@ -23,7 +26,13 @@ export function Header() {
         </svg>
         <span>{en.app.name}</span>
       </a>
-      <span className={styles.event}>{en.app.event}</span>
+
+      <p className={styles.tagline}>{en.app.tagline}</p>
+
+      <div className={styles.tools}>
+        <span className={styles.event}>{en.app.event}</span>
+        <AboutDialog />
+      </div>
     </header>
   )
 }
