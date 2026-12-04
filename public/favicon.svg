@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Parabola mark, the same shape as the one beside the wordmark in the header.
+  A favicon cannot read CSS custom properties, so the two colours are the literal
+  values of --bg and --amber from src/styles/tokens.css; keep them in step.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <rect width="24" height="24" rx="5" fill="#0e1210" />
+  <path
+    d="M2.5 20C5.6 10.6 8.9 5.5 12 5.5s6.4 5.1 9.5 14.5"
+    fill="none"
+    stroke="#ffb020"
+    stroke-width="1.8"
+    stroke-linecap="round"
+  />
+  <circle cx="21.5" cy="20" r="2" fill="#ffb020" />
+</svg>
