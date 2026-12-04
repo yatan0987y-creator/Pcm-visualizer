@@ -8,6 +8,8 @@ export type ModuleSpec = {
   navLabel: string
   title: string
   tagline: string
+  /** One experiment worth trying, shown as a nudge under the tagline. */
+  insight: string
 }
 
 /** Copy for each module, keyed by id, kept in the translations file. */

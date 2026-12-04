@@ -5,11 +5,12 @@ import { useReducedMotion } from '../canvas/useReducedMotion'
 import type { DrawFn } from '../canvas/types'
 import { Panel } from '../components/ui/Panel'
 import { Playback } from '../components/ui/Playback'
+import { PresetRow } from '../components/ui/PresetRow'
 import { ResultsList } from '../components/ui/ResultsList'
 import { SegmentedControl, type SegmentOption } from '../components/ui/SegmentedControl'
 import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
-import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
+import { SolutionSteps } from '../components/ui/SolutionSteps'
 import { en } from '../i18n/en'
 import { clamp, formatNumber } from '../lib/number'
 import {
@@ -23,8 +24,10 @@ import { useLinkSync } from '../lib/useLinkSync'
 import { CIRCUIT_RANGES, DEFAULT_RESISTANCES, RESISTOR_COUNT } from '../physics/constants'
 import { solveCircuit, type CircuitMode } from '../physics/circuits'
 import { ModuleLayout } from './ModuleLayout'
+import { circuitSolution } from './circuits/solution'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
+import { CIRCUIT_EXAMPLES } from './presets'
 
 const copy = en.modules.circuits
 const spec = findSpec('circuits')
@@ -129,44 +132,8 @@ export function CircuitsModule() {
     [result, elapsed],
   )
 
-  const solution: SolutionStep[] = [
-    {
-      title: copy.solution[0],
-      formula:
-        mode === 'series'
-          ? String.raw`R_{eq} = R_1 + R_2 + \dots + R_n`
-          : String.raw`\frac{1}{R_{eq}} = \frac{1}{R_1} + \frac{1}{R_2} + \dots + \frac{1}{R_n}`,
-      substitution:
-        resistances
-          .map((value) => String.raw`${formatNumber(value)}\ \Omega`)
-          .join(mode === 'series' ? ' + ' : String.raw`\ \parallel\ `) +
-        String.raw` = ${formatNumber(result.equivalentResistance)}\ \Omega`,
-    },
-    {
-      title: copy.solution[1],
-      formula: String.raw`I = \frac{V}{R_{eq}}`,
-      substitution:
-        String.raw`I = \frac{${formatNumber(result.voltage)}}{${formatNumber(
-          result.equivalentResistance,
-        )}} = ${formatNumber(result.totalCurrent)}\ \text{A}`,
-    },
-    {
-      title: copy.solution[2],
-      formula:
-        mode === 'series'
-          ? String.raw`V_i = I R_i,\quad P_i = V_i I`
-          : String.raw`I_i = \frac{V}{R_i},\quad P_i = V I_i`,
-      substitution: result.resistors
-        .map(
-          (resistor, index) =>
-            String.raw`R_{${index + 1}}: ` +
-            String.raw`${formatNumber(resistor.voltage)}\ \text{V},\ ` +
-            String.raw`${formatNumber(resistor.current)}\ \text{A},\ ` +
-            String.raw`${formatNumber(resistor.power)}\ \text{W}`,
-        )
-        .join(String.raw`\quad `),
-    },
-  ]
+  const solution = circuitSolution(result)
+
   return (
     <ModuleLayout
       spec={spec}
@@ -195,6 +162,14 @@ export function CircuitsModule() {
       }
       controls={
         <div className={styles.controls}>
+          <PresetRow
+            items={CIRCUIT_EXAMPLES}
+            onSelect={(example) => {
+              setMode(example.mode)
+              setVoltage(example.voltage)
+              setResistances([...example.resistances])
+            }}
+          />
           <SegmentedControl
             label={copy.controls.mode}
             options={MODE_OPTIONS}

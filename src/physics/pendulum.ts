@@ -17,13 +17,16 @@ function safe(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback
 }
 
-/** Guard every input; the 0.1 floors keep the maths defined. */
-export function clampPendulumInputs(inputs: {
+/** The four inputs of PRD 5.3, in SI units; angles are degrees at the UI edge. */
+export type PendulumInputs = {
   length: number
   angleDeg: number
   mass: number
   gravity: number
-}): { length: number; angleDeg: number; mass: number; gravity: number } {
+}
+
+/** Guard every input; the 0.1 floors keep the maths defined. */
+export function clampPendulumInputs(inputs: PendulumInputs): PendulumInputs {
   return {
     length: clamp(safe(inputs.length, 1), 0.1, 5),
     angleDeg: clamp(safe(inputs.angleDeg, 30), 1, 90),

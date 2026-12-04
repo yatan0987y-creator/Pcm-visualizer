@@ -3,6 +3,7 @@ import { drawFreeFallScene } from '../canvas/freefallScene'
 import { useAnimationLoop } from '../canvas/useAnimationLoop'
 import type { DrawFn } from '../canvas/types'
 import { Playback } from '../components/ui/Playback'
+import { PresetRow } from '../components/ui/PresetRow'
 import { ResultsList } from '../components/ui/ResultsList'
 import { SegmentedControl, type SegmentOption } from '../components/ui/SegmentedControl'
 import { ShareLink } from '../components/ui/ShareLink'
@@ -29,9 +30,11 @@ import {
 } from '../physics/freefall'
 import { ModuleLayout } from './ModuleLayout'
 import { ComparePanel } from './freefall/ComparePanel'
+import { freeFallResults } from './freefall/results'
 import { freeFallSolution } from './freefall/solution'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
+import { FREE_FALL_EXAMPLES } from './presets'
 
 const copy = en.modules['free-fall']
 const spec = findSpec('free-fall')
@@ -179,6 +182,14 @@ export function FreeFallModule() {
       }
       controls={
         <div className={styles.controls}>
+          <PresetRow
+            items={FREE_FALL_EXAMPLES}
+            onSelect={(example) => {
+              // A gravity that matches a planet must light that planet's chip.
+              setPreset(presetFor(example.values.gravity))
+              update(example.values)
+            }}
+          />
           <Slider
             label={copy.controls.height}
             value={inputs.height}
@@ -240,40 +251,7 @@ export function FreeFallModule() {
         </div>
       }
       results={
-        <ResultsList
-          live={!playing}
-          items={[
-            {
-              label: copy.results.timeToGround,
-              symbol: 'T',
-              value: result.timeToGround,
-              unit: en.units.second,
-              hint: copy.hints.timeToGround,
-              emphasis: true,
-            },
-            {
-              label: copy.results.impactSpeed,
-              symbol: 'v',
-              value: result.impactSpeed,
-              unit: en.units.metrePerSecond,
-              hint: copy.hints.impactSpeed,
-              emphasis: true,
-            },
-            {
-              label: copy.results.heightNow,
-              symbol: 'h',
-              value: currentHeight,
-              unit: en.units.metre,
-              hint: copy.hints.heightNow,
-            },
-            {
-              label: copy.results.speedNow,
-              value: currentSpeed,
-              unit: en.units.metrePerSecond,
-              hint: copy.hints.speedNow,
-            },
-          ]}
-        />
+        <ResultsList live={!playing} items={freeFallResults(result, currentHeight, currentSpeed)} />
       }
       symbols={copy.symbols}
       extras={

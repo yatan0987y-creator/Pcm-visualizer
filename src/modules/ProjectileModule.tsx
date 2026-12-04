@@ -3,6 +3,7 @@ import { drawProjectileScene, type PinnedRun } from '../canvas/projectileScene'
 import { useAnimationLoop } from '../canvas/useAnimationLoop'
 import type { DrawFn } from '../canvas/types'
 import { Playback } from '../components/ui/Playback'
+import { PresetRow } from '../components/ui/PresetRow'
 import { ResultsList } from '../components/ui/ResultsList'
 import { SegmentedControl, type SegmentOption } from '../components/ui/SegmentedControl'
 import { ShareLink } from '../components/ui/ShareLink'
@@ -30,6 +31,7 @@ import { ChallengePanel } from './projectile/ChallengePanel'
 import { MAX_PINS, PinPanel } from './projectile/PinPanel'
 import { projectileResults } from './projectile/results'
 import { projectileSolution } from './projectile/solution'
+import { PROJECTILE_EXAMPLES } from './presets'
 
 const copy = en.modules.projectile
 const spec = findSpec('projectile')
@@ -202,6 +204,10 @@ export function ProjectileModule() {
       }
       controls={
         <div className={styles.controls}>
+          <PresetRow
+            items={PROJECTILE_EXAMPLES}
+            onSelect={(example) => update(example.values)}
+          />
           <SegmentedControl
             label={copy.challenge.mode}
             options={MODE_OPTIONS}

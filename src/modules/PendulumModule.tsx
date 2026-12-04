@@ -3,6 +3,7 @@ import { drawPendulumScene } from '../canvas/pendulumScene'
 import { useAnimationLoop } from '../canvas/useAnimationLoop'
 import type { DrawFn } from '../canvas/types'
 import { Playback } from '../components/ui/Playback'
+import { PresetRow } from '../components/ui/PresetRow'
 import { ResultsList } from '../components/ui/ResultsList'
 import { ShareLink } from '../components/ui/ShareLink'
 import { Slider } from '../components/ui/Slider'
@@ -23,20 +24,20 @@ import {
   pendulumEnergy,
   periodErrorPercent,
   smallAnglePeriod,
+  type PendulumInputs,
   type PendulumMotion,
 } from '../physics/pendulum'
 import { ModuleLayout } from './ModuleLayout'
 import { findSpec } from './moduleSpecs'
 import styles from './moduleStyles.module.css'
 import { EnergyPanel } from './pendulum/EnergyPanel'
+import { PENDULUM_EXAMPLES } from './presets'
 
 const copy = en.modules.pendulum
 const spec = findSpec('pendulum')
 
 /** Angles kept for the fading swing trail. */
 const TRAIL_LENGTH = 48
-
-type PendulumInputs = { length: number; angleDeg: number; mass: number; gravity: number }
 
 const INITIAL_INPUTS: PendulumInputs = {
   length: PENDULUM_RANGES.length.initial,
@@ -192,6 +193,10 @@ export function PendulumModule() {
       }
       controls={
         <div className={styles.controls}>
+          <PresetRow
+            items={PENDULUM_EXAMPLES}
+            onSelect={(example) => update(example.values)}
+          />
           <Slider
             label={copy.controls.length}
             value={inputs.length}

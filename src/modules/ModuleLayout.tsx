@@ -70,6 +70,10 @@ export function ModuleLayout({
             {spec.title}
           </h1>
           <p className={styles.tagline}>{spec.tagline}</p>
+          <p className={styles.insight}>
+            <span className={styles.insightLabel}>{en.frame.tryThis}</span>
+            {spec.insight}
+          </p>
         </header>
 
         <div className={styles.canvasHost}>

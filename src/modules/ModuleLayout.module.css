@@ -52,6 +52,28 @@
   font-size: var(--text-sm);
 }
 
+/* "Try this": one experiment the student can run right now, hugging the tagline
+   with a quiet teal rule so it reads as a nudge, not a call to action. */
+.insight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 60ch;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--teal);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.insightLabel {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
 .canvasHost {
   position: relative;
   height: clamp(280px, 46vh, 520px);
