@@ -10,11 +10,14 @@ Built for **GenHacks 2026** (Open track, solo build).
 | Milestone | Scope | State |
 | --- | --- | --- |
 | M0 | Scaffold, design tokens, fonts, layout shell, navigation, test setup | Done |
-| M1 | Projectile Motion: simulation, results, worked solution, pin runs, tests | Next |
-| M2 | Free Fall and Simple Pendulum | Planned |
-| M3 | Series and Parallel Circuits | Planned |
-| M4 | P1 features, responsive + accessibility pass | Planned |
-| M5 | Deploy, README with screenshots, demo video, Devpost page | Planned |
+| M1 | Projectile Motion: simulation, results, worked solution, pin runs, tests | Done |
+| M2 | Free Fall (with compare mode) and Simple Pendulum | Done |
+| M3 | Series and Parallel Circuits | Done |
+| M4 | P1 features, responsive + accessibility pass | Done |
+| M5 | Deploy, README with screenshots, demo video, Devpost page | Remaining |
+
+All four modules, the deep links, example presets and the accessibility pass are in place and
+covered by 120 unit tests. What is left is the submission work in M5.
 
 ## How to run
 
@@ -37,7 +40,8 @@ No backend, no API keys, no UI component library.
 
 ```
 src/
-  physics/     pure physics functions + tests (arrives in M1)
+  physics/     pure physics functions + tests
+  lib/         hash links, number formatting, frame timing, small hooks + tests
   components/  layout, shared UI, result cards, solution steps
   modules/     one component per module + the shared module scaffold
   canvas/      pure draw functions, theme reader, DPR-aware canvas hook

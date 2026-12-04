@@ -15,9 +15,9 @@ import { en } from '../i18n/en'
 import { clamp, formatNumber } from '../lib/number'
 import {
   choiceFrom,
+  currentHashValues,
   linkFor,
   numberFrom,
-  valuesFromHash,
   type LinkValues,
 } from '../lib/moduleLink'
 import { useLinkSync } from '../lib/useLinkSync'
@@ -49,7 +49,7 @@ const SPARE_RESISTANCES = [4, 6, 8, 10]
 
 /** A shared link restores the whole circuit; junk falls back to the defaults. */
 function circuitFromHash(): { mode: CircuitMode; voltage: number; resistances: number[] } {
-  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  const values = currentHashValues()
   const count = clamp(
     Math.round(numberFrom(values, 'count', DEFAULT_RESISTANCES.length)),
     RESISTOR_COUNT.min,

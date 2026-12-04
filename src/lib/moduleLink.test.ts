@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { choiceFrom, hashWithValues, linkFor, numberFrom, valuesFromHash } from './moduleLink'
+import {
+  choiceFrom,
+  currentHashValues,
+  hashWithValues,
+  linkFor,
+  numberFrom,
+  valuesFromHash,
+} from './moduleLink'
 
 describe('valuesFromHash', () => {
   it('reads the query part of a hash', () => {
@@ -74,6 +81,12 @@ describe('hashWithValues', () => {
 
   it('falls back to the bare module hash when there is nothing to carry', () => {
     expect(hashWithValues('pendulum', {})).toBe('#/pendulum')
+  })
+})
+
+describe('currentHashValues', () => {
+  it('returns nothing when there is no browser (unit tests, SSR)', () => {
+    expect(currentHashValues()).toEqual({})
   })
 })
 

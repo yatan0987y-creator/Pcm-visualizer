@@ -12,7 +12,7 @@ import { SolutionSteps } from '../components/ui/SolutionSteps'
 import { Toggle } from '../components/ui/Toggle'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
-import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
+import { currentHashValues, linkFor, numberFrom } from '../lib/moduleLink'
 import { useLinkSync } from '../lib/useLinkSync'
 import {
   DEFAULT_GRAVITY,
@@ -62,7 +62,7 @@ function presetFor(gravity: number): PresetId {
 
 /** A shared link restores the sliders; junk falls back to the defaults (PRD 6). */
 function inputsFromHash(): FreeFallInputs {
-  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  const values = currentHashValues()
   return clampFreeFallInputs({
     height: numberFrom(values, 'height', INITIAL_INPUTS.height),
     initialSpeed: numberFrom(values, 'v0', INITIAL_INPUTS.initialSpeed),

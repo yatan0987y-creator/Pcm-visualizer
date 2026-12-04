@@ -24,6 +24,16 @@ export function valuesFromHash(hash: string): Record<string, string> {
   return values
 }
 
+/**
+ * The values of the hash the browser is showing right now, or an empty set
+ * during server-side rendering and in unit tests. Modules seed their sliders
+ * from this, so the `window` guard lives here once instead of four times.
+ */
+export function currentHashValues(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  return valuesFromHash(window.location.hash)
+}
+
 /** A finite number from the hash, or `fallback` when it is missing or junk. */
 export function numberFrom(
   values: Record<string, string>,

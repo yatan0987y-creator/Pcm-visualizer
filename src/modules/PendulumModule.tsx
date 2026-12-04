@@ -10,7 +10,7 @@ import { Slider } from '../components/ui/Slider'
 import { SolutionSteps, type SolutionStep } from '../components/ui/SolutionSteps'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
-import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
+import { currentHashValues, linkFor, numberFrom } from '../lib/moduleLink'
 import { useLinkSync } from '../lib/useLinkSync'
 import { DEFAULT_GRAVITY, GRAVITY_RANGE, GRAVITY_STEP, PENDULUM_RANGES } from '../physics/constants'
 import {
@@ -48,7 +48,7 @@ const INITIAL_INPUTS: PendulumInputs = {
 
 /** A shared link restores the sliders; junk falls back to the defaults (PRD 6). */
 function inputsFromHash(): PendulumInputs {
-  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  const values = currentHashValues()
   return clampPendulumInputs({
     length: numberFrom(values, 'length', INITIAL_INPUTS.length),
     angleDeg: numberFrom(values, 'angle', INITIAL_INPUTS.angleDeg),

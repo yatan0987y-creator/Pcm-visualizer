@@ -12,7 +12,7 @@ import { SolutionSteps } from '../components/ui/SolutionSteps'
 import { Toggle } from '../components/ui/Toggle'
 import { en } from '../i18n/en'
 import { formatNumber } from '../lib/number'
-import { linkFor, numberFrom, valuesFromHash } from '../lib/moduleLink'
+import { currentHashValues, linkFor, numberFrom } from '../lib/moduleLink'
 import { useLinkSync } from '../lib/useLinkSync'
 import { DEFAULT_GRAVITY, GRAVITY_RANGE, GRAVITY_STEP, PROJECTILE_RANGES } from '../physics/constants'
 import {
@@ -57,7 +57,7 @@ const INITIAL_INPUTS: ProjectileInputs = {
  * module (PRD 6).
  */
 function inputsFromHash(): ProjectileInputs {
-  const values = valuesFromHash(typeof window === 'undefined' ? '' : window.location.hash)
+  const values = currentHashValues()
   return clampProjectileInputs({
     speed: numberFrom(values, 'speed', INITIAL_INPUTS.speed),
     angleDeg: numberFrom(values, 'angle', INITIAL_INPUTS.angleDeg),
