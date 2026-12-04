@@ -90,11 +90,15 @@
 }
 
 .pinValue {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--muted);
   text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pinRemove {
@@ -115,12 +119,13 @@
   color: var(--coral);
 }
 
+/* Scrolls sideways inside its own panel rather than squashing five columns. */
 .tableWrap {
   overflow-x: auto;
 }
 
 .table {
-  width: 100%;
+  min-width: 100%;
   border-collapse: collapse;
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -142,6 +147,7 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--muted);
   text-align: right;
   border-bottom: 1px solid var(--line);
@@ -153,6 +159,7 @@
 
 .table td {
   padding: var(--space-2) 6px var(--space-2) 0;
+  white-space: nowrap;
   color: var(--text);
   text-align: right;
   border-bottom: 1px solid var(--line);
@@ -270,4 +277,28 @@
   font-weight: 600;
   color: var(--coral);
 }
+
+/*
+ * Touch sizing. The pin and challenge buttons, and the tiny × that removes a
+ * pinned run, are pointer-sized controls; on a phone or any coarse pointer they
+ * grow to a 44px target so a thumb can hit them.
+ */
+@media (max-width: 699px), (pointer: coarse) {
+  .pinButton,
+  .clearButton {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+  }
+
+  .pinRemove {
+    width: 44px;
+    height: 44px;
+    font-size: var(--text-md);
+  }
+
+  .pinRow {
+    gap: var(--space-3);
+  }
+}
+
 

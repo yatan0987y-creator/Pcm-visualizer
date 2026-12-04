@@ -59,6 +59,8 @@
     padding: 0 var(--space-4);
     border-right: none;
     border-bottom: 1px solid var(--line);
+    /* Safety valve only: below 700px the four tabs are sized to fit, so this
+       never has to scroll on a phone. */
     overflow-x: auto;
   }
 
@@ -75,5 +77,41 @@
 
   .linkActive {
     border-bottom-color: var(--amber);
+  }
+}
+
+/*
+ * Phone: the numeric prefix goes away and the tabs share the row evenly, so
+ * all four modules fit inside 390px with no sideways scrolling.
+ */
+@media (max-width: 699px) {
+  .nav {
+    padding: 0 var(--space-2);
+  }
+
+  .list {
+    gap: 2px;
+  }
+
+  /* Four equal tabs, so the row is impossible to overflow at 390px. */
+  .item {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .link {
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .number {
+    display: none;
+  }
+
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

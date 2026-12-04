@@ -42,3 +42,12 @@
   border: 0;
   clip: rect(0 0 0 0);
 }
+
+/* "Copy link" sits in the title row, so on touch it gets a full 44px target. */
+@media (max-width: 699px), (pointer: coarse) {
+  .button {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+  }
+}
+

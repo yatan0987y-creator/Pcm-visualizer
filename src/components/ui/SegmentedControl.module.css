@@ -42,3 +42,11 @@
   color: var(--amber);
   font-weight: 500;
 }
+
+/* 44px segments on a phone or any coarse pointer. */
+@media (max-width: 699px), (pointer: coarse) {
+  .segment {
+    min-height: 44px;
+  }
+}
+

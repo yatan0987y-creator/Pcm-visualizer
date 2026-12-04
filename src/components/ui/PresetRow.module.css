@@ -61,3 +61,11 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+
+/* Chips are already two lines tall; this pins them to a 44px floor on touch. */
+@media (max-width: 699px), (pointer: coarse) {
+  .preset {
+    min-height: 44px;
+  }
+}
+

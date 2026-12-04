@@ -138,9 +138,15 @@
   color: var(--coral);
 }
 
-/* Touch targets: 44px tall ranges on phones, as the PRD asks (PRD 6, mobile). */
-@media (max-width: 699px) {
+/* Touch targets: 44px tall ranges on phones and any coarse pointer, and a
+   taller number field so a thumb can tap it without hitting the label. */
+@media (max-width: 699px), (pointer: coarse) {
   .range {
     height: 44px;
   }
+
+  .number {
+    min-height: 36px;
+  }
 }
+

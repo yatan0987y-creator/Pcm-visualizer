@@ -66,7 +66,7 @@ function inputsFromHash(): ProjectileInputs {
   })
 }
 
-/** Module 01 â€” projectile flight with velocity vectors and pinned comparisons. */
+/** Module 01 — projectile flight with velocity vectors and pinned comparisons. */
 export function ProjectileModule() {
   const [inputs, setInputs] = useState<ProjectileInputs>(inputsFromHash)
   const result = useMemo(() => solveProjectile(inputs), [inputs])
@@ -221,7 +221,7 @@ export function ProjectileModule() {
             max={PROJECTILE_RANGES.speed.max}
             step={1}
             unit={en.units.metrePerSecond}
-            hint={`${PROJECTILE_RANGES.speed.min}â€“${PROJECTILE_RANGES.speed.max}`}
+            hint={`${PROJECTILE_RANGES.speed.min}—${PROJECTILE_RANGES.speed.max}`}
             onChange={(value) => update({ speed: value })}
           />
           <Slider
@@ -231,7 +231,7 @@ export function ProjectileModule() {
             max={PROJECTILE_RANGES.angle.max}
             step={1}
             unit={en.units.degree}
-            hint={`${PROJECTILE_RANGES.angle.min}â€“${PROJECTILE_RANGES.angle.max}`}
+            hint={`${PROJECTILE_RANGES.angle.min}—${PROJECTILE_RANGES.angle.max}`}
             onChange={(value) => update({ angleDeg: value })}
           />
           <Slider
@@ -241,7 +241,7 @@ export function ProjectileModule() {
             max={PROJECTILE_RANGES.height.max}
             step={1}
             unit={en.units.metre}
-            hint={`${PROJECTILE_RANGES.height.min}â€“${PROJECTILE_RANGES.height.max}`}
+            hint={`${PROJECTILE_RANGES.height.min}—${PROJECTILE_RANGES.height.max}`}
             onChange={(value) => update({ height: value })}
           />
           <Slider
@@ -252,7 +252,7 @@ export function ProjectileModule() {
             step={GRAVITY_STEP}
             decimals={1}
             unit={en.units.metrePerSecondSquared}
-            hint={`${GRAVITY_RANGE.min}â€“${GRAVITY_RANGE.max}`}
+            hint={`${GRAVITY_RANGE.min}—${GRAVITY_RANGE.max}`}
             onChange={(value) => update({ gravity: value })}
           />
           <Toggle label={copy.vectors} checked={showVectors} onChange={setShowVectors} />

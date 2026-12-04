@@ -95,3 +95,30 @@
   font-size: 10.5px;
   color: var(--muted);
 }
+
+/*
+ * Touch sizing: play/pause, reset and the four speed buttons all become 44px
+ * targets on a phone or any coarse pointer. The speed buttons also need width,
+ * because "0.25×" is a narrow label to aim at.
+ */
+@media (max-width: 699px), (pointer: coarse) {
+  .primary,
+  .secondary {
+    min-height: 44px;
+  }
+
+  .speedTrack {
+    flex: 1;
+  }
+
+  .speedOption {
+    flex: 1 1 0;
+    min-width: 44px;
+    min-height: 40px;
+  }
+
+  .buttons {
+    gap: var(--space-3);
+  }
+}
+
