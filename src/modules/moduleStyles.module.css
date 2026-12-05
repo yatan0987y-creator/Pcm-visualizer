@@ -175,6 +175,100 @@
   padding-bottom: 0;
 }
 
+/*
+ * Five columns of tabular numbers need ~290px, which a 360px window no longer
+ * has once main and panel gutters and a classic scrollbar are taken out (279px
+ * left). Rather than panning sideways inside the panel, each resistor becomes a
+ * card below 420px: its name on the first line, then a two-by-two grid of the
+ * values, labelled by the same strings as the column headers.
+ */
+@media (max-width: 419px) {
+  .tableWrap {
+    overflow-x: visible;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  /* The per-cell data-labels replace these, so they need no visual row. */
+  .table thead {
+    display: none;
+  }
+
+  .table {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .table caption {
+    display: block;
+    padding-bottom: var(--space-1);
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table tbody tr + tr {
+    padding-top: var(--space-2);
+  }
+
+  .table tbody tr:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .table td {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+    border-bottom: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* The resistor name is the card's title, so it spans both columns. */
+  .table td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 2px;
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .table td:first-child::before {
+    display: none;
+  }
+
+  .table tbody tr:last-child td {
+    padding-bottom: 0;
+  }
+}
+
 /* Pendulum energy bars: kinetic, potential and the constant total. */
 .energy {
   display: flex;

@@ -255,11 +255,20 @@ export function CircuitsModule() {
               <tbody>
                 {result.resistors.map((resistor, index) => (
                   <tr key={index}>
-                    <td>{`R${index + 1}`}</td>
-                    <td>{`${formatNumber(resistor.resistance)} ${en.units.ohm}`}</td>
-                    <td>{`${formatNumber(resistor.voltage)} ${en.units.volt}`}</td>
-                    <td>{`${formatNumber(resistor.current)} ${en.units.ampere}`}</td>
-                    <td>{`${formatNumber(resistor.power)} ${en.units.watt}`}</td>
+                    {/* The labels repeat the header text so each cell can stand alone on a phone. */}
+                    <td data-label={copy.table.resistor}>{`R${index + 1}`}</td>
+                    <td data-label={copy.table.resistance}>
+                      {`${formatNumber(resistor.resistance)} ${en.units.ohm}`}
+                    </td>
+                    <td data-label={copy.table.voltage}>
+                      {`${formatNumber(resistor.voltage)} ${en.units.volt}`}
+                    </td>
+                    <td data-label={copy.table.current}>
+                      {`${formatNumber(resistor.current)} ${en.units.ampere}`}
+                    </td>
+                    <td data-label={copy.table.power}>
+                      {`${formatNumber(resistor.power)} ${en.units.watt}`}
+                    </td>
                   </tr>
                 ))}
               </tbody>
