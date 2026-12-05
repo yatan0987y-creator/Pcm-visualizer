@@ -8,8 +8,6 @@ and series/parallel circuits.
 
 **Live demo:** https://pcm-visualizer.vercel.app
 
-**Demo video:** link coming soon
-
 ## Why
 
 Most students meet projectile motion as a formula to memorise and a set of numbers to plug into it.
